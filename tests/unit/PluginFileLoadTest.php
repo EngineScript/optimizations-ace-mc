@@ -10,30 +10,11 @@ use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 
 /**
  * The bootstrap loads the plugin file before coverage starts. These tests load it in a separate
- * process instead, where the bootstrap skips it (see OAM_TEST_DEFER_PLUGIN_LOAD), so coverage
- * records the file's top-level code.
+ * process instead, where the bootstrap skips it (see OAM_TEST_DEFER_PLUGIN_LOAD, which
+ * Oam_Plugin_File_Load_Extension sets while this class runs), so coverage records the file's
+ * top-level code.
  */
 final class PluginFileLoadTest extends Oam_Test_Case {
-
-	/**
-	 * Tell the bootstrap of the separate processes not to load the plugin file.
-	 *
-	 * @return void
-	 */
-	public static function setUpBeforeClass(): void {
-		parent::setUpBeforeClass();
-		putenv( 'OAM_TEST_DEFER_PLUGIN_LOAD=1' );
-	}
-
-	/**
-	 * Remove the variable, so later processes load the plugin file as usual.
-	 *
-	 * @return void
-	 */
-	public static function tearDownAfterClass(): void {
-		putenv( 'OAM_TEST_DEFER_PLUGIN_LOAD' );
-		parent::tearDownAfterClass();
-	}
 
 	/**
 	 * Load the plugin file, after checking the bootstrap did not.
