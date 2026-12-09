@@ -93,6 +93,7 @@ optimizations-ace-mc/
 |-- tests/
 |   |-- bootstrap.php                   # WordPress stand-ins for the unit tests
 |   |-- OamTestCase.php                 # Base class of the unit tests
+|   |-- PluginFileLoadExtension.php     # PHPUnit extension for PluginFileLoadTest
 |   |-- unit/                           # PHPUnit unit tests
 |   `-- js/                             # JavaScript tests
 |-- stubs/                              # Static-analysis stubs
