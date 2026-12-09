@@ -27,6 +27,7 @@ date_default_timezone_set( 'UTC' );
 
 if ( class_exists( \PHPUnit\Framework\TestCase::class ) ) {
 	require_once __DIR__ . '/OamTestCase.php';
+	require_once __DIR__ . '/PluginFileLoadExtension.php';
 }
 
 /**
@@ -613,7 +614,8 @@ function plugins_url( $path = '', $plugin = '' ): string {
 oam_test_reset_state();
 
 // PluginFileLoadTest loads the plugin file itself, in a separate process, so that coverage records
-// the file's top-level code. Its class setup sets this variable, which that process inherits.
+// the file's top-level code. Oam_Plugin_File_Load_Extension sets this variable while that class
+// runs, and its processes inherit it.
 if ( false === getenv( 'OAM_TEST_DEFER_PLUGIN_LOAD' ) ) {
 	require_once dirname( __DIR__ ) . '/optimizations-ace-mc.php';
 }
