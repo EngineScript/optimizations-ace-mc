@@ -73,6 +73,7 @@ npm test
 
 - **Unit tests** (`tests/unit`, run by `composer test`): PHPUnit tests that run without WordPress. `tests/bootstrap.php` defines stand-ins for the WordPress, WooCommerce, and WP Store Locator functions the plugin calls.
 - **WordPress integration tests**: the compatibility workflow writes this suite into `tests/integration` on the runner and runs it against real WordPress versions. It is not kept in the repository.
+- **Third-party plugin tests** (`tests/third-party`): each option tested against the plugin it changes, at that plugin's current WordPress.org release: WooCommerce, WP Store Locator, and The Events Calendar. The compatibility workflow runs this suite in the same job, after the integration tests, on WordPress latest and nightly; current WooCommerce requires a newer WordPress than 7.0. It needs WordPress's test library, a database, and PHPUnit 9.6, so it does not run with `composer test`. When an option starts to depend on another plugin, add its tests here.
 - **JavaScript tests** (`tests/js`, run by `npm test`): Node.js test runner tests for the piece the plugin adds to WP Store Locator's info window template. `tests/js/render-info-window.php` builds the template and the store data with the plugin's own filters; the tests compile the template with Underscore and read the result with jsdom. PHP must be on the `PATH`.
 
 ## File Structure
@@ -95,6 +96,7 @@ optimizations-ace-mc/
 |   |-- OamTestCase.php                 # Base class of the unit tests
 |   |-- PluginFileLoadExtension.php     # PHPUnit extension for PluginFileLoadTest
 |   |-- unit/                           # PHPUnit unit tests
+|   |-- third-party/                    # Tests against WooCommerce, WP Store Locator, and The Events Calendar
 |   `-- js/                             # JavaScript tests
 |-- stubs/                              # Static-analysis stubs
 |-- README.md                           # Project documentation

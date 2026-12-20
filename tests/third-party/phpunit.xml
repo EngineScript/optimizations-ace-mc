@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    The third-party plugin suite: each option tested against the plugin it
+    changes. The WP compatibility workflow runs it in the WordPress
+    integration job, on PHPUnit 9.6, after installing WordPress's test library
+    and the plugins. See bootstrap.php.
+-->
+<phpunit
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/9.6/phpunit.xsd"
+    bootstrap="bootstrap.php"
+    colors="true"
+    cacheResult="false"
+    failOnRisky="true"
+    failOnWarning="true"
+    beStrictAboutTestsThatDoNotTestAnything="true"
+>
+    <testsuites>
+        <testsuite name="third-party">
+            <directory suffix="Test.php">.</directory>
+        </testsuite>
+    </testsuites>
+</phpunit>
