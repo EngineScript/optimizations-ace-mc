@@ -12,7 +12,7 @@ A lightweight WordPress optimization plugin with configurable performance enhanc
 
 == Description ==
 
-Optimizations ACE MC is a WordPress optimization plugin that provides configurable performance enhancements for WooCommerce, WP Store Locator, and WordPress admin interfaces.
+Optimizations ACE MC is a WordPress optimization plugin that provides configurable performance enhancements for WooCommerce, WP Store Locator, The Events Calendar, and WordPress admin interfaces.
 
 = Features =
 
@@ -24,6 +24,9 @@ Optimizations ACE MC is a WordPress optimization plugin that provides configurab
 **WP Store Locator Optimizations:**
 * Display store categories in store info windows (configurable)
 * Disable the REST API for the store locator post type for enhanced security (configurable)
+
+**The Events Calendar Optimizations:**
+* Send server-side Google Maps geocoding requests, such as venue address lookups, with a second API key restricted to the server's IP address (configurable)
 
 **WordPress Admin Optimizations:**
 * Add a user registration date column to the admin users table with sorting (configurable)
@@ -39,6 +42,7 @@ Optimizations ACE MC is a WordPress optimization plugin that provides configurab
 * PHP 8.3 or higher
 * WooCommerce (required - must be active)
 * WP Store Locator (optional - only needed for the store locator options)
+* The Events Calendar (optional - the server-side geocoding key is meant for its venue geocoding)
 
 == Installation ==
 
@@ -55,7 +59,15 @@ All features are disabled by default. Navigate to **Settings > ACE MC Optimizati
 
 = What happens if I don't have WooCommerce or WP Store Locator installed? =
 
-WooCommerce is required. WordPress will not activate this plugin unless WooCommerce is installed and active, and while this plugin is active WordPress prevents deactivating WooCommerce from the Plugins screen. WP Store Locator is optional: without it, the two store locator options have no effect.
+WooCommerce is required. WordPress will not activate this plugin unless WooCommerce is installed and active, and while this plugin is active WordPress prevents deactivating WooCommerce from the Plugins screen. WP Store Locator is optional: without it, the two store locator options have no effect. The Events Calendar is optional too.
+
+= Why would I need a second Google Maps API key for The Events Calendar? =
+
+The Events Calendar uses the key under **Events > Settings > Integrations** both for the maps in visitors' browsers and for the geocoding requests that your server sends when it looks up venue addresses. A key restricted to your website's domain cannot be used from the server, and a key restricted to the server's IP address cannot be used in browsers. Create a second key, restricted to your server's IP address and to the Geocoding API, and enter it under **Settings > ACE MC Optimizations > The Events Calendar Optimizations**. The plugin puts it into every Google Geocoding API request that the server sends, in place of the key that request carried. The first key stays in use for the maps.
+
+= Does the server-side geocoding key affect other plugins? =
+
+Yes. The key replaces the key of every Google Geocoding API request that the site sends from the server through WordPress, whichever plugin sends it. That includes the server-side geocoding of WP Store Locator, which has its own server key setting. Requests to other Google Maps APIs, and maps in the browser, are not changed.
 
 = Will this plugin slow down my site? =
 
@@ -66,6 +78,10 @@ No, this plugin is designed to improve performance by adding useful admin enhanc
 Yes, this plugin focuses on specific admin and functionality enhancements rather than general optimization, so it should work alongside other optimization plugins.
 
 == Changelog ==
+
+= Unreleased =
+* Added: A "Server-Side Geocoding API Key" option for The Events Calendar. The plugin sends server-side Google Maps geocoding requests, such as venue address lookups, with this second key, restricted to the server's IP address, in place of the key under Events > Settings > Integrations
+* Added: A key that is not a valid Google API key is not saved, and the settings page says so
 
 = 1.7.0 - 2026-11-26 =
 * Changed: The minimum PHP version is now 8.3, which WooCommerce requires; PHP 8.2 reaches end of life on December 31, 2026

@@ -100,6 +100,7 @@ final class Optimizations_Ace_Mc {
 		( new Optimizations_Ace_Mc_Admin_Page( $this->settings ) )->register_hooks();
 		( new Optimizations_Ace_Mc_WooCommerce_Optimizations( $this->settings ) )->register_hooks();
 		( new Optimizations_Ace_Mc_Wpsl_Optimizations( $this->settings ) )->register_hooks();
+		( new Optimizations_Ace_Mc_Events_Calendar_Optimizations( $this->settings ) )->register_hooks();
 		( new Optimizations_Ace_Mc_Admin_Optimizations( $this->settings ) )->register_hooks();
 	}
 }

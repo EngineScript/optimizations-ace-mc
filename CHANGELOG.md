@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- A "Server-Side Geocoding API Key" option in a new The Events Calendar section of the settings page. When a key is set, the plugin puts it into every Google Geocoding API request that the server sends through WordPress, in place of the key that request carried. The Events Calendar can then keep a key restricted to the site's domain for the maps in the browser (Events > Settings > Integrations), while its venue geocoding uses a second key restricted to the server's IP address. The key is changed in the request's URL, through the Requests library's `requests.before_request` hook, so no request is sent twice. Leave the field empty to turn the option off
+- A submitted key that is not a valid Google API key (letters, digits, hyphens, and underscores) is not saved, and the settings page shows an error. Spaces around a key are removed
+
+### Changed
+
+- The settings page prints the introductions of its sections from one `section_callback()` method, in place of one method per section
+
 ## [1.7.0] - 2026-11-26
 
 ### Changed

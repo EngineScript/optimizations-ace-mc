@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Optimizations ACE MC
  * Plugin URI: https://github.com/EngineScript/optimizations-ace-mc
- * Description: A lightweight WordPress optimization plugin with configurable performance enhancements for WooCommerce, WP Store Locator, and WordPress admin.
+ * Description: A lightweight WordPress optimization plugin with configurable performance enhancements for WooCommerce, WP Store Locator, The Events Calendar, and WordPress admin.
  * Version: 1.7.0
  * Author: EngineScript
  * Author URI: https://github.com/EngineScript
@@ -30,6 +30,7 @@ require_once __DIR__ . '/includes/class-optimizations-ace-mc-settings.php';
 require_once __DIR__ . '/includes/class-optimizations-ace-mc-admin-page.php';
 require_once __DIR__ . '/includes/class-optimizations-ace-mc-woocommerce-optimizations.php';
 require_once __DIR__ . '/includes/class-optimizations-ace-mc-wpsl-optimizations.php';
+require_once __DIR__ . '/includes/class-optimizations-ace-mc-events-calendar-optimizations.php';
 require_once __DIR__ . '/includes/class-optimizations-ace-mc-admin-optimizations.php';
 require_once __DIR__ . '/includes/class-optimizations-ace-mc.php';
 
