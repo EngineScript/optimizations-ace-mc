@@ -16,8 +16,20 @@ final class AdminPageTest extends Oam_Test_Case {
 		'woocommerce_user_order_count_column' => 'woocommerce_section',
 		'wpsl_show_store_categories'          => 'wpsl_section',
 		'wpsl_disable_rest_api'               => 'wpsl_section',
+		'tec_geocoding_api_key'               => 'tec_section',
 		'admin_user_registration_date_column' => 'admin_section',
 	);
+
+	private const TEXT_FIELD = 'tec_geocoding_api_key';
+
+	/**
+	 * Names of the checkbox fields, in the order of the page.
+	 *
+	 * @return array<int, string>
+	 */
+	private static function checkboxes(): array {
+		return array_values( array_diff( array_keys( self::FIELDS ), array( self::TEXT_FIELD ) ) );
+	}
 
 	/**
 	 * Build the page, register its menu entry and settings, and return it.
@@ -134,18 +146,18 @@ final class AdminPageTest extends Oam_Test_Case {
 	}
 
 	/**
-	 * Three sections and six fields are registered on the plugin's page, each field in its section.
+	 * Four sections and seven fields are registered on the plugin's page, each field in its section.
 	 */
 	public function test_sections_and_fields_are_registered_on_the_page(): void {
 		$page = $this->registered_page();
 
 		$this->assertSame(
-			array( 'woocommerce_section', 'wpsl_section', 'admin_section' ),
+			array( 'woocommerce_section', 'wpsl_section', 'tec_section', 'admin_section' ),
 			array_column( $GLOBALS['oam_test']['settings_sections'], 'id' )
 		);
 		foreach ( $GLOBALS['oam_test']['settings_sections'] as $section ) {
 			$this->assertSame( 'optimizations-ace-mc', $section['page'] );
-			$this->assertSame( array( $page, $section['id'] . '_callback' ), $section['callback'] );
+			$this->assertSame( array( $page, 'section_callback' ), $section['callback'] );
 			$this->assertNotSame( '', $section['title'] );
 		}
 
@@ -153,11 +165,12 @@ final class AdminPageTest extends Oam_Test_Case {
 		$this->assertSame( self::FIELDS, array_column( $fields, 'section', 'id' ) );
 		foreach ( $fields as $field ) {
 			$this->assertSame( 'optimizations-ace-mc', $field['page'] );
-			$this->assertSame( array( $page, 'checkbox_field_callback' ), $field['callback'] );
+			$callback = self::TEXT_FIELD === $field['id'] ? 'text_field_callback' : 'checkbox_field_callback';
+			$this->assertSame( array( $page, $callback ), $field['callback'], $field['id'] );
 			$this->assertSame( array( 'label_for' => $field['id'] ), $field['args'], 'WordPress turns label_for into the label of the field.' );
 			$this->assertNotSame( '', $field['title'] );
 		}
-		$this->assertCount( 6, array_unique( array_column( $fields, 'title' ) ) );
+		$this->assertCount( 7, array_unique( array_column( $fields, 'title' ) ) );
 	}
 
 	/**
@@ -203,21 +216,78 @@ final class AdminPageTest extends Oam_Test_Case {
 	public function test_checkbox_reflects_the_stored_setting(): void {
 		$page = $this->registered_page( $this->settings_enabled( 'woocommerce_hide_category_count' ) );
 
-		foreach ( array_keys( self::FIELDS ) as $name ) {
+		foreach ( self::checkboxes() as $name ) {
 			$xpath = $this->dom( $this->output_of( static fn() => $page->checkbox_field_callback( array( 'label_for' => $name ) ) ) );
 			$this->assertSame( 'woocommerce_hide_category_count' === $name, $xpath->query( '//input' )->item( 0 )->hasAttribute( 'checked' ), $name );
 		}
 	}
 
 	/**
-	 * A field that is not one of the plugin's settings prints nothing.
+	 * A field that is not one of the plugin's checkboxes prints nothing.
 	 */
 	public function test_checkbox_field_prints_nothing_for_an_unknown_field(): void {
 		$page = $this->registered_page();
 
-		foreach ( array( array(), array( 'label_for' => '' ), array( 'label_for' => 'unknown_option' ), array( 'label_for' => 'wpsl_disable_rest_api"><script>' ) ) as $arguments ) {
+		foreach ( array( array(), array( 'label_for' => '' ), array( 'label_for' => 'unknown_option' ), array( 'label_for' => 'wpsl_disable_rest_api"><script>' ), array( 'label_for' => self::TEXT_FIELD ) ) as $arguments ) {
 			$this->assertSame( '', $this->output_of( static fn() => $page->checkbox_field_callback( $arguments ) ) );
 		}
+	}
+
+	/**
+	 * The key field is a described text input that carries the option name, its own ID, and the stored key.
+	 */
+	public function test_text_field_prints_one_described_input(): void {
+		$page  = $this->registered_page( $this->settings_with( array( self::TEXT_FIELD => 'AIzaStoredKey' ) ) );
+		$html  = $this->output_of( static fn() => $page->text_field_callback( array( 'label_for' => self::TEXT_FIELD ) ) );
+		$xpath = $this->dom( $html );
+
+		$inputs = $xpath->query( '//input' );
+		$this->assertSame( 1, $inputs->length );
+		$input = $inputs->item( 0 );
+		$this->assertSame( 'text', $input->getAttribute( 'type' ) );
+		$this->assertSame( self::TEXT_FIELD, $input->getAttribute( 'id' ) );
+		$this->assertSame( 'optimizations_ace_mc_settings[' . self::TEXT_FIELD . ']', $input->getAttribute( 'name' ) );
+		$this->assertSame( 'AIzaStoredKey', $input->getAttribute( 'value' ) );
+		$this->assertSame( 'off', $input->getAttribute( 'autocomplete' ), 'A browser must not fill a saved password into the key field.' );
+		$this->assertSame( 'false', $input->getAttribute( 'spellcheck' ), 'Spell checking can send the key to a spell-check service.' );
+
+		$described_by = $input->getAttribute( 'aria-describedby' );
+		$this->assertSame( self::TEXT_FIELD . '-description', $described_by );
+		$description = $xpath->query( '//*[@id="' . $described_by . '"]' );
+		$this->assertSame( 1, $description->length );
+		$this->assertSame( ( new Optimizations_Ace_Mc_Settings() )->get_field_description( self::TEXT_FIELD ), trim( $description->item( 0 )->textContent ) );
+		$this->assertSame( 0, $xpath->query( '//label' )->length, 'The label comes from WordPress (label_for); a second one would double it.' );
+	}
+
+	/**
+	 * With no key stored, the field is empty.
+	 */
+	public function test_text_field_is_empty_without_a_key(): void {
+		$page  = $this->registered_page();
+		$xpath = $this->dom( $this->output_of( static fn() => $page->text_field_callback( array( 'label_for' => self::TEXT_FIELD ) ) ) );
+
+		$this->assertSame( '', $xpath->query( '//input' )->item( 0 )->getAttribute( 'value' ) );
+	}
+
+	/**
+	 * A field that is not one of the plugin's text settings prints nothing.
+	 */
+	public function test_text_field_prints_nothing_for_an_unknown_field(): void {
+		$page = $this->registered_page();
+
+		foreach ( array( array(), array( 'label_for' => '' ), array( 'label_for' => 'unknown_option' ), array( 'label_for' => 'wpsl_disable_rest_api' ) ) as $arguments ) {
+			$this->assertSame( '', $this->output_of( static fn() => $page->text_field_callback( $arguments ) ) );
+		}
+	}
+
+	/**
+	 * The key field's description is printed as text.
+	 */
+	public function test_text_field_description_is_escaped(): void {
+		$this->use_translation_with_markup();
+		$page = $this->registered_page();
+
+		$this->assert_no_raw_markup( $this->output_of( static fn() => $page->text_field_callback( array( 'label_for' => self::TEXT_FIELD ) ) ) );
 	}
 
 	/**
@@ -233,16 +303,31 @@ final class AdminPageTest extends Oam_Test_Case {
 	}
 
 	/**
-	 * Section introductions are printed as paragraphs of text.
+	 * Each section has its own introduction, printed as a paragraph of text.
 	 */
 	public function test_section_introductions_are_escaped(): void {
 		$this->use_translation_with_markup();
+		$page          = $this->registered_page();
+		$introductions = array();
+
+		foreach ( array_column( $GLOBALS['oam_test']['settings_sections'], 'id' ) as $id ) {
+			$html = $this->output_of( static fn() => $page->section_callback( array( 'id' => $id ) ) );
+			$this->assertStringStartsWith( '<p>', $html, $id );
+			$this->assert_no_raw_markup( $html );
+			$introductions[] = $html;
+		}
+
+		$this->assertCount( 4, array_unique( $introductions ) );
+	}
+
+	/**
+	 * A section that is not one of the plugin's prints no introduction.
+	 */
+	public function test_unknown_section_prints_no_introduction(): void {
 		$page = $this->registered_page();
 
-		foreach ( array( 'woocommerce_section_callback', 'wpsl_section_callback', 'admin_section_callback' ) as $method ) {
-			$html = $this->output_of( array( $page, $method ) );
-			$this->assertStringStartsWith( '<p>', $html );
-			$this->assert_no_raw_markup( $html );
+		foreach ( array( array(), array( 'id' => '' ), array( 'id' => 'default' ) ) as $section ) {
+			$this->assertSame( '', $this->output_of( static fn() => $page->section_callback( $section ) ) );
 		}
 	}
 
@@ -270,7 +355,7 @@ final class AdminPageTest extends Oam_Test_Case {
 	}
 
 	/**
-	 * The page posts the six checkboxes of the plugin's option group to options.php.
+	 * The page posts the six checkboxes and the key field of the plugin's option group to options.php.
 	 */
 	public function test_render_prints_the_settings_form(): void {
 		$page  = $this->registered_page();
@@ -290,9 +375,10 @@ final class AdminPageTest extends Oam_Test_Case {
 			$names[] = $checkbox->getAttribute( 'name' );
 		}
 		$this->assertSame(
-			array_map( static fn( string $name ): string => 'optimizations_ace_mc_settings[' . $name . ']', array_keys( self::FIELDS ) ),
+			array_map( static fn( string $name ): string => 'optimizations_ace_mc_settings[' . $name . ']', self::checkboxes() ),
 			$names
 		);
+		$this->assertSame( 1, $xpath->query( '//form//input[@type="text"][@name="optimizations_ace_mc_settings[' . self::TEXT_FIELD . ']"]' )->length );
 		$this->assertSame( 1, $xpath->query( '//form//input[@type="submit"]' )->length );
 	}
 
@@ -309,7 +395,7 @@ final class AdminPageTest extends Oam_Test_Case {
 		$this->assertSame( array_unique( $ids ), $ids );
 
 		$references = $xpath->query( '//*[@aria-describedby]' );
-		$this->assertSame( 6, $references->length );
+		$this->assertSame( 7, $references->length );
 		foreach ( $references as $element ) {
 			$this->assertContains( $element->getAttribute( 'aria-describedby' ), $ids );
 		}

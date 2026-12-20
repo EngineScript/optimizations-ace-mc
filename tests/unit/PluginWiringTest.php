@@ -143,11 +143,18 @@ final class PluginWiringTest extends Oam_Test_Case {
 	}
 
 	/**
-	 * Starting the plugin starts each of the four parts with the stored settings.
+	 * Starting the plugin starts each of the five parts with the stored settings.
 	 */
 	public function test_start_registers_every_feature_that_is_on(): void {
 		$this->coordinator_before_start(
-			$this->settings_enabled( 'woocommerce_show_empty_categories', 'wpsl_disable_rest_api', 'admin_user_registration_date_column' )
+			$this->settings_with(
+				array(
+					'woocommerce_show_empty_categories'   => '1',
+					'wpsl_disable_rest_api'               => '1',
+					'tec_geocoding_api_key'               => 'AIzaServerKey',
+					'admin_user_registration_date_column' => '1',
+				)
+			)
 		);
 
 		optimizations_ace_mc_init();
@@ -161,6 +168,7 @@ final class PluginWiringTest extends Oam_Test_Case {
 				'manage_users_columns',
 				'manage_users_custom_column',
 				'manage_users_sortable_columns',
+				'requests-requests.before_request',
 				'update_option_optimizations_ace_mc_settings',
 				'woocommerce_product_subcategories_hide_empty',
 				'wpsl_post_type_args',

@@ -72,6 +72,7 @@ function oam_test_reset_state(): void {
 		'order_counts'         => array(),
 		'order_count_calls'    => array(),
 		'store_cache_flushes'  => 0,
+		'settings_errors'      => array(),
 	);
 }
 
@@ -457,8 +458,57 @@ function wp_list_pluck( $input_list, $field ): array {
 }
 
 /*
+ * URLs.
+ */
+
+/**
+ * Set one query parameter of a URL, as WordPress does: the existing
+ * parameters are decoded and encoded again, a parameter of the same name is
+ * replaced where it stands, the new value is not encoded, and a fragment is
+ * kept.
+ *
+ * @param string $key   Parameter name.
+ * @param string $value Parameter value.
+ * @param string $url   URL.
+ */
+function add_query_arg( $key, $value, $url ): string {
+	$fragment = '';
+	$hash     = strpos( $url, '#' );
+
+	if ( false !== $hash ) {
+		$fragment = substr( $url, $hash );
+		$url      = substr( $url, 0, $hash );
+	}
+
+	$parts = explode( '?', $url, 2 );
+	parse_str( $parts[1] ?? '', $parameters );
+
+	$parameters         = array_map( static fn( $parameter ) => is_string( $parameter ) ? urlencode( $parameter ) : $parameter, $parameters );
+	$parameters[ $key ] = $value;
+	$pairs              = array();
+
+	foreach ( $parameters as $name => $parameter ) {
+		$pairs[] = $name . '=' . $parameter;
+	}
+
+	return $parts[0] . '?' . implode( '&', $pairs ) . $fragment;
+}
+
+/*
  * Admin menu, Settings API, and assets.
  */
+
+/**
+ * Record a settings error.
+ *
+ * @param string $setting Setting slug.
+ * @param string $code    Error code.
+ * @param string $message Message.
+ * @param string $type    Message type.
+ */
+function add_settings_error( $setting, $code, $message, $type = 'error' ): void {
+	$GLOBALS['oam_test']['settings_errors'][] = compact( 'setting', 'code', 'message', 'type' );
+}
 
 /**
  * Record an options page and return its hook suffix.

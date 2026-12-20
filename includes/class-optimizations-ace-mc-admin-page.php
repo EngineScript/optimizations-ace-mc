@@ -99,6 +99,7 @@ final class Optimizations_Ace_Mc_Admin_Page {
 
 		$this->register_woocommerce_settings();
 		$this->register_wpsl_settings();
+		$this->register_tec_settings();
 		$this->register_admin_settings();
 	}
 
@@ -111,7 +112,7 @@ final class Optimizations_Ace_Mc_Admin_Page {
 		add_settings_section(
 			'woocommerce_section',
 			esc_html__( 'WooCommerce Optimizations', 'optimizations-ace-mc' ),
-			[ $this, 'woocommerce_section_callback' ],
+			[ $this, 'section_callback' ],
 			Optimizations_Ace_Mc_Settings::PAGE_SLUG
 		);
 
@@ -129,12 +130,28 @@ final class Optimizations_Ace_Mc_Admin_Page {
 		add_settings_section(
 			'wpsl_section',
 			esc_html__( 'WP Store Locator Optimizations', 'optimizations-ace-mc' ),
-			[ $this, 'wpsl_section_callback' ],
+			[ $this, 'section_callback' ],
 			Optimizations_Ace_Mc_Settings::PAGE_SLUG
 		);
 
 		$this->add_checkbox_field( 'wpsl_show_store_categories', esc_html__( 'Show Store Categories', 'optimizations-ace-mc' ), 'wpsl_section' );
 		$this->add_checkbox_field( 'wpsl_disable_rest_api', esc_html__( 'Disable REST API', 'optimizations-ace-mc' ), 'wpsl_section' );
+	}
+
+	/**
+	 * Register The Events Calendar settings section.
+	 *
+	 * @since 1.8.0
+	 */
+	private function register_tec_settings(): void {
+		add_settings_section(
+			'tec_section',
+			esc_html__( 'The Events Calendar Optimizations', 'optimizations-ace-mc' ),
+			[ $this, 'section_callback' ],
+			Optimizations_Ace_Mc_Settings::PAGE_SLUG
+		);
+
+		$this->add_field( 'tec_geocoding_api_key', esc_html__( 'Server-Side Geocoding API Key', 'optimizations-ace-mc' ), 'tec_section', [ $this, 'text_field_callback' ] );
 	}
 
 	/**
@@ -146,7 +163,7 @@ final class Optimizations_Ace_Mc_Admin_Page {
 		add_settings_section(
 			'admin_section',
 			esc_html__( 'WordPress Admin Optimizations', 'optimizations-ace-mc' ),
-			[ $this, 'admin_section_callback' ],
+			[ $this, 'section_callback' ],
 			Optimizations_Ace_Mc_Settings::PAGE_SLUG
 		);
 
@@ -162,10 +179,23 @@ final class Optimizations_Ace_Mc_Admin_Page {
 	 * @param string $section Section ID.
 	 */
 	private function add_checkbox_field( string $name, string $title, string $section ): void {
+		$this->add_field( $name, $title, $section, [ $this, 'checkbox_field_callback' ] );
+	}
+
+	/**
+	 * Register a settings field.
+	 *
+	 * @since 1.8.0
+	 * @param string   $name     Field name.
+	 * @param string   $title    Field title.
+	 * @param string   $section  Section ID.
+	 * @param callable $callback Callback that prints the field.
+	 */
+	private function add_field( string $name, string $title, string $section, callable $callback ): void {
 		add_settings_field(
 			$name,
 			$title,
-			[ $this, 'checkbox_field_callback' ],
+			$callback,
 			Optimizations_Ace_Mc_Settings::PAGE_SLUG,
 			$section,
 			[
@@ -175,30 +205,26 @@ final class Optimizations_Ace_Mc_Admin_Page {
 	}
 
 	/**
-	 * WooCommerce section callback.
+	 * Print the introduction of a settings section.
 	 *
-	 * @since 1.0.9
+	 * WordPress passes the section's arguments, which name the section.
+	 *
+	 * @since 1.8.0
+	 * @param array{id?:string} $section Section arguments.
+	 * @psalm-api
 	 */
-	public function woocommerce_section_callback(): void {
-		echo '<p>' . esc_html__( 'Configure WooCommerce-specific optimizations. These features enhance the WooCommerce experience and admin functionality.', 'optimizations-ace-mc' ) . '</p>';
-	}
+	public function section_callback( array $section ): void {
+		$introduction = match ( $section['id'] ?? '' ) {
+			'woocommerce_section' => __( 'Configure WooCommerce-specific optimizations. These features enhance the WooCommerce experience and admin functionality.', 'optimizations-ace-mc' ),
+			'wpsl_section' => __( 'Configure WP Store Locator optimizations. These features enhance store locator functionality and security.', 'optimizations-ace-mc' ),
+			'tec_section' => __( 'Configure The Events Calendar optimizations. These features help The Events Calendar work with restricted Google Maps API keys.', 'optimizations-ace-mc' ),
+			'admin_section' => __( 'Configure WordPress admin interface optimizations. These features enhance the admin experience.', 'optimizations-ace-mc' ),
+			default => '',
+		};
 
-	/**
-	 * WP Store Locator section callback.
-	 *
-	 * @since 1.0.9
-	 */
-	public function wpsl_section_callback(): void {
-		echo '<p>' . esc_html__( 'Configure WP Store Locator optimizations. These features enhance store locator functionality and security.', 'optimizations-ace-mc' ) . '</p>';
-	}
-
-	/**
-	 * WordPress Admin section callback.
-	 *
-	 * @since 1.0.9
-	 */
-	public function admin_section_callback(): void {
-		echo '<p>' . esc_html__( 'Configure WordPress admin interface optimizations. These features enhance the admin experience.', 'optimizations-ace-mc' ) . '</p>';
+		if ( '' !== $introduction ) {
+			echo '<p>' . esc_html( $introduction ) . '</p>';
+		}
 	}
 
 	/**
@@ -213,7 +239,7 @@ final class Optimizations_Ace_Mc_Admin_Page {
 	 */
 	public function checkbox_field_callback( array $args ): void {
 		$name = $args['label_for'] ?? '';
-		if ( '' === $name || ! $this->settings->has( $name ) ) {
+		if ( '' === $name || ! $this->settings->is_checkbox( $name ) ) {
 			return;
 		}
 
@@ -227,6 +253,32 @@ final class Optimizations_Ace_Mc_Admin_Page {
 			esc_attr( Optimizations_Ace_Mc_Settings::OPTION_NAME ),
 			checked( $checked, true, false ),
 			esc_html( $description )
+		);
+	}
+
+	/**
+	 * Text field callback.
+	 *
+	 * Labelled and described the same way as a checkbox. The field holds an
+	 * API key, so the browser is asked not to fill, check, or remember it.
+	 *
+	 * @since 1.8.0
+	 * @param array{label_for?:string} $args Field arguments.
+	 * @psalm-api
+	 */
+	public function text_field_callback( array $args ): void {
+		$name = $args['label_for'] ?? '';
+		if ( '' === $name || ! $this->settings->is_text( $name ) ) {
+			return;
+		}
+
+		printf(
+			'<input type="text" id="%1$s" name="%2$s[%1$s]" value="%3$s" class="regular-text code" autocomplete="off" spellcheck="false" aria-describedby="%1$s-description" />
+			<p class="description" id="%1$s-description">%4$s</p>',
+			esc_attr( $name ),
+			esc_attr( Optimizations_Ace_Mc_Settings::OPTION_NAME ),
+			esc_attr( $this->settings->text( $name ) ),
+			esc_html( $this->settings->get_field_description( $name ) )
 		);
 	}
 
@@ -271,7 +323,7 @@ final class Optimizations_Ace_Mc_Admin_Page {
 		<div class="notice notice-info inline">
 			<p>
 				<strong><?php esc_html_e( 'Plugin Information:', 'optimizations-ace-mc' ); ?></strong>
-				<?php esc_html_e( 'This plugin provides configurable optimizations for WooCommerce, WP Store Locator, and WordPress admin interfaces.', 'optimizations-ace-mc' ); ?>
+				<?php esc_html_e( 'This plugin provides configurable optimizations for WooCommerce, WP Store Locator, The Events Calendar, and WordPress admin interfaces.', 'optimizations-ace-mc' ); ?>
 			</p>
 			<p>
 				<strong><?php esc_html_e( 'Version:', 'optimizations-ace-mc' ); ?></strong> <?php echo esc_html( OPTIMIZATIONS_ACE_MC_VERSION ); ?>

@@ -1945,6 +1945,20 @@ jobs:
                   'admin_user_registration_date_column',
               ];
 
+              private const GEOCODING_KEY = 'tec_geocoding_api_key';
+
+              private const ALL_OFF = [
+                  'woocommerce_show_empty_categories' => false,
+                  'woocommerce_hide_category_count' => false,
+                  'woocommerce_user_order_count_column' => false,
+                  'wpsl_show_store_categories' => false,
+                  'wpsl_disable_rest_api' => false,
+                  self::GEOCODING_KEY => '',
+                  'admin_user_registration_date_column' => false,
+              ];
+
+              private const GEOCODING_URL = 'https://maps.googleapis.com/maps/api/geocode/json?address=1+Main+St&key=AIzaBrowserKey';
+
               public function tear_down() {
                   delete_option(self::OPTION);
                   unregister_setting('optimizations_ace_mc_group', self::OPTION);
@@ -1962,6 +1976,7 @@ jobs:
                       $GLOBALS['title']
                   );
                   unset($GLOBALS['current_screen']);
+                  $GLOBALS['wp_settings_errors'] = [];
                   wp_set_current_user(0);
                   parent::tear_down();
               }
@@ -1978,7 +1993,32 @@ jobs:
               }
 
               private function all_off(): array {
-                  return array_fill_keys(self::KEYS, false);
+                  return self::ALL_OFF;
+              }
+
+              /**
+               * Send a request with WordPress and return the URL that the Requests
+               * library was about to send it to. A later callback on the same
+               * action records the URL and stops the request, so nothing leaves
+               * the runner.
+               */
+              private function url_sent_for(string $url): string {
+                  $sent = null;
+                  $stop = static function (&$request_url) use (&$sent) {
+                      $sent = $request_url;
+                      throw new RuntimeException('optimizations-ace-mc test: request stopped');
+                  };
+                  add_action('requests-requests.before_request', $stop, 99);
+                  try {
+                      wp_remote_get($url);
+                      $this->fail('The request was not stopped.');
+                  } catch (RuntimeException $exception) {
+                      $this->assertSame('optimizations-ace-mc test: request stopped', $exception->getMessage());
+                  } finally {
+                      remove_action('requests-requests.before_request', $stop, 99);
+                  }
+                  $this->assertIsString($sent);
+                  return $sent;
               }
 
               public function test_plugin_loaded() {
@@ -2069,7 +2109,7 @@ jobs:
                   }
                   update_option(self::OPTION, ['wpsl_disable_rest_api' => '1', 'woocommerce_hide_category_count' => 'on']);
                   $stored = get_option(self::OPTION);
-                  $this->assertSame(self::KEYS, array_keys($stored));
+                  $this->assertSame(array_keys(self::ALL_OFF), array_keys($stored));
                   $this->assertTrue($stored['wpsl_disable_rest_api']);
                   $this->assertTrue($stored['woocommerce_hide_category_count']);
                   $this->assertFalse($stored['admin_user_registration_date_column']);
@@ -2147,10 +2187,11 @@ jobs:
                   // Printed by WordPress: the option group and the nonce that options.php checks.
                   $this->assertMatchesRegularExpression('/name=.option_page. value=.optimizations_ace_mc_group./', $html);
                   $this->assertStringContainsString('name="_wpnonce"', $html);
-                  foreach (self::KEYS as $key) {
+                  foreach (array_keys(self::ALL_OFF) as $key) {
                       $this->assertSame(1, substr_count($html, 'name="' . self::OPTION . '[' . $key . ']"'), $key);
                       $this->assertSame(1, substr_count($html, '<label for="' . $key . '">'), $key);
                   }
+                  $this->assertMatchesRegularExpression('/<input type="text" id="' . self::GEOCODING_KEY . '"[^>]+value=""/', $html);
                   $this->assertSame(1, substr_count($html, "checked='checked'"));
                   $this->assertMatchesRegularExpression('/<input[^>]+id="wpsl_disable_rest_api"[^>]+checked=/', $html);
                   wp_set_current_user(self::factory()->user->create(['role' => 'subscriber']));
@@ -2260,6 +2301,39 @@ jobs:
                   delete_option(self::OPTION);
                   add_option(self::OPTION, $on);
                   $this->assertSame(3, $GLOBALS['optimizations_ace_mc_test_flushes'], 'First save with the setting on');
+              }
+
+              public function test_geocoding_request_goes_out_with_the_server_key() {
+                  (new Optimizations_Ace_Mc_Events_Calendar_Optimizations($this->settings_with([self::GEOCODING_KEY => 'AIzaServerKey'])))->register_hooks();
+                  $this->assertSame(
+                      'https://maps.googleapis.com/maps/api/geocode/json?address=1+Main+St&key=AIzaServerKey',
+                      $this->url_sent_for(self::GEOCODING_URL)
+                  );
+                  $this->assertSame(
+                      'https://maps.googleapis.com/maps/api/geocode/json?latlng=1%2C2&key=AIzaServerKey',
+                      $this->url_sent_for('https://maps.googleapis.com/maps/api/geocode/json?latlng=1,2')
+                  );
+                  $other = 'https://maps.googleapis.com/maps/api/place/textsearch/json?query=x&key=AIzaBrowserKey';
+                  $this->assertSame($other, $this->url_sent_for($other));
+              }
+
+              public function test_geocoding_request_is_unchanged_without_a_key() {
+                  $feature = new Optimizations_Ace_Mc_Events_Calendar_Optimizations($this->settings_with([]));
+                  $feature->register_hooks();
+                  $this->assertFalse(has_action('requests-requests.before_request', [$feature, 'use_server_geocoding_key']));
+                  $this->assertSame(self::GEOCODING_URL, $this->url_sent_for(self::GEOCODING_URL));
+              }
+
+              public function test_geocoding_key_is_saved_trimmed_or_rejected() {
+                  require_once ABSPATH . 'wp-admin/includes/template.php';
+                  $GLOBALS['wp_settings_errors'] = [];
+                  ( new Optimizations_Ace_Mc_Admin_Page(new Optimizations_Ace_Mc_Settings()) )->register_settings();
+                  update_option(self::OPTION, [self::GEOCODING_KEY => " AIzaKey-1_2 \n"]);
+                  $this->assertSame('AIzaKey-1_2', get_option(self::OPTION)[self::GEOCODING_KEY]);
+                  $this->assertSame([], get_settings_errors(self::OPTION));
+                  update_option(self::OPTION, [self::GEOCODING_KEY => 'not a key']);
+                  $this->assertSame('', get_option(self::OPTION)[self::GEOCODING_KEY]);
+                  $this->assertSame(['tec_geocoding_api_key_rejected'], array_column(get_settings_errors(self::OPTION), 'code'));
               }
 
               public function test_wordpress_version_compatibility() {
