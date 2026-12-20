@@ -278,33 +278,16 @@ final class SettingsTest extends Oam_Test_Case {
 	}
 
 	/**
-	 * A submitted key that is not saved is reported once on the settings page; a valid or empty key is not.
+	 * Outside the admin, where WordPress has not loaded the Settings API (as
+	 * when WP-CLI updates the option), a rejected key is dropped without an
+	 * error. SettingsErrorsTest covers the report in the admin.
 	 */
-	public function test_rejected_key_is_reported(): void {
-		$settings = new Optimizations_Ace_Mc_Settings();
+	public function test_rejected_key_is_dropped_quietly_without_the_settings_api(): void {
+		$this->assertFalse( function_exists( 'add_settings_error' ), 'The Settings API must not be defined in this process.' );
 
-		foreach ( array( array( self::TEXT_KEY => 'AIzaKey' ), array( self::TEXT_KEY => '  ' ), array( self::TEXT_KEY => array( 'x' ) ), array(), null ) as $quiet ) {
-			$settings->sanitize_settings( $quiet );
-		}
-		$this->assertSame( array(), $GLOBALS['oam_test']['settings_errors'] );
+		$result = ( new Optimizations_Ace_Mc_Settings() )->sanitize_settings( array( self::TEXT_KEY => 'not a key' ) );
 
-		$settings->sanitize_settings( array( self::TEXT_KEY => 'not a key' ) );
-
-		$this->assertCount( 1, $GLOBALS['oam_test']['settings_errors'] );
-		$error = $GLOBALS['oam_test']['settings_errors'][0];
-		$this->assertSame( 'optimizations_ace_mc_settings', $error['setting'] );
-		$this->assertSame( 'tec_geocoding_api_key_rejected', $error['code'] );
-		$this->assertSame( 'error', $error['type'] );
-		$this->assertNotSame( '', $error['message'] );
-	}
-
-	/**
-	 * Reading a stored key that is not valid drops it without reporting anything.
-	 */
-	public function test_reading_a_stored_invalid_key_reports_nothing(): void {
-		$settings = $this->settings_with( array( self::TEXT_KEY => 'not a key' ) );
-
-		$this->assertSame( '', $settings->text( self::TEXT_KEY ) );
+		$this->assertSame( '', $result[ self::TEXT_KEY ] );
 		$this->assertSame( array(), $GLOBALS['oam_test']['settings_errors'] );
 	}
 

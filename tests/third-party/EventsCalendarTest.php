@@ -1,0 +1,96 @@
+<?php
+/**
+ * The Events Calendar tests.
+ *
+ * @package OptimizationsAceMc
+ */
+
+/**
+ * The server-side geocoding key against The Events Calendar's own geocoding code.
+ *
+ * The Events Calendar geocodes addresses on the server through
+ * Tribe__Utils__Coordinates_Provider, in its shared Tribe Common library.
+ * Events Calendar Pro, which geocodes venues, is not on WordPress.org and is
+ * not installed here.
+ */
+final class EventsCalendarTest extends Optimizations_Ace_Mc_Third_Party_Test_Case {
+
+	private const SERVER_KEY = 'AIzaServerKey_123-abc';
+
+	private const ADDRESS = '1 Main St, Springfield';
+
+	/**
+	 * Start each test without resolved addresses, so that the provider sends a request.
+	 */
+	public function set_up() {
+		parent::set_up();
+		delete_transient( Tribe__Utils__Coordinates_Provider::$transient_name );
+	}
+
+	/**
+	 * Geocode the test address with The Events Calendar, and return the URL of the request it sent.
+	 */
+	private function geocoding_url(): string {
+		return $this->url_sent_by(
+			static function (): void {
+				( new Tribe__Utils__Coordinates_Provider() )->provide_coordinates_for_address( self::ADDRESS );
+			}
+		);
+	}
+
+	/**
+	 * The Events Calendar and its geocoding class are loaded.
+	 */
+	public function test_the_events_calendar_is_loaded() {
+		$this->assertTrue( class_exists( 'Tribe__Events__Main' ) );
+		$this->assertTrue( class_exists( 'Tribe__Utils__Coordinates_Provider' ) );
+	}
+
+	/**
+	 * Without the option, The Events Calendar's geocoding request carries no key of its own.
+	 */
+	public function test_geocoding_request_without_the_option_carries_no_key() {
+		$feature = new Optimizations_Ace_Mc_Events_Calendar_Optimizations( $this->settings_with( array() ) );
+		$feature->register_hooks();
+
+		$url = $this->geocoding_url();
+
+		$this->assertStringStartsWith( 'https://maps.googleapis.com/maps/api/geocode/json?', $url );
+		$this->assertSame( array( 'address' => self::ADDRESS ), self::query_of( $url ) );
+	}
+
+	/**
+	 * With the option, The Events Calendar's geocoding request goes out with the server-side key.
+	 */
+	public function test_geocoding_request_goes_out_with_the_server_key() {
+		$feature = new Optimizations_Ace_Mc_Events_Calendar_Optimizations( $this->settings_with( array( 'tec_geocoding_api_key' => self::SERVER_KEY ) ) );
+		$feature->register_hooks();
+
+		$url = $this->geocoding_url();
+
+		$this->assertStringStartsWith( 'https://maps.googleapis.com/maps/api/geocode/json?', $url );
+		$this->assertSame(
+			array(
+				'address' => self::ADDRESS,
+				'key'     => self::SERVER_KEY,
+			),
+			self::query_of( $url )
+		);
+	}
+
+	/**
+	 * The server-side key replaces The Events Calendar's built-in key in a geocoding request that carries it.
+	 */
+	public function test_server_key_replaces_a_key_in_the_request() {
+		$feature = new Optimizations_Ace_Mc_Events_Calendar_Optimizations( $this->settings_with( array( 'tec_geocoding_api_key' => self::SERVER_KEY ) ) );
+		$feature->register_hooks();
+
+		$url = $this->url_sent_by(
+			static function (): void {
+				wp_remote_get( 'https://maps.googleapis.com/maps/api/geocode/json?address=x&key=' . Tribe__Events__Google__Maps_API_Key::$default_api_key );
+			}
+		);
+
+		$this->assertSame( self::SERVER_KEY, self::query_of( $url )['key'] );
+	}
+}

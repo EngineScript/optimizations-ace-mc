@@ -2412,6 +2412,37 @@ jobs:
           fi
           echo 'Empty-suite and intentional-assertion controls failed as expected.'
 
+      - name: Install third-party plugins
+        id: install_third_party_plugins
+        # The third-party suite tests each option against the plugin it changes:
+        # WooCommerce, WP Store Locator, and The Events Calendar, at their current
+        # WordPress.org releases. Current WooCommerce requires a newer WordPress
+        # than 7.0, so the suite runs against WordPress latest and nightly.
+        if: ${{ matrix.wp-version != '7.0' }}
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          plugins_dir=/tmp/wordpress/wp-content/plugins
+          mkdir -p "$plugins_dir" "$RUNNER_TEMP/optimizations-ace-mc-diagnostics"
+          for plugin in woocommerce wp-store-locator the-events-calendar; do
+              test ! -e "$plugins_dir/$plugin"
+              curl --fail --silent --show-error --location \
+                  --proto '=https' --proto-redir '=https' \
+                  --connect-timeout 20 --max-time 180 --retry 3 \
+                  "https://downloads.wordpress.org/plugin/$plugin.latest-stable.zip" \
+                  --output "$RUNNER_TEMP/$plugin.zip"
+              unzip -q "$RUNNER_TEMP/$plugin.zip" -d "$plugins_dir"
+              test -f "$plugins_dir/$plugin/$plugin.php"
+              version=$(grep -m 1 -E '^[[:space:]*]*Version:' "$plugins_dir/$plugin/$plugin.php" | sed -E 's/^[^:]*:[[:space:]]*//')
+              printf '%s=%s\n' "$plugin" "$version" | tee -a "$RUNNER_TEMP/optimizations-ace-mc-diagnostics/third-party-plugins.txt"
+          done
+
+      - name: Run third-party plugin tests
+        id: run_third_party_plugin_test
+        if: ${{ matrix.wp-version != '7.0' }}
+        run: |
+          vendor/bin/phpunit --configuration tests/third-party/phpunit.xml --log-junit "$RUNNER_TEMP/optimizations-ace-mc-diagnostics/junit-third-party.xml"
+
       - name: Preserve diagnostic summary
         id: preserve_diagnostics
         if: ${{ always() }}
@@ -2435,6 +2466,8 @@ jobs:
             create_phpunit_config=${{ steps.create_phpunit_config.outcome }}
             setup_wp_tests=${{ steps.setup_wp_tests.outcome }}
             run_plugin_test=${{ steps.run_plugin_test.outcome }}
+            install_third_party_plugins=${{ steps.install_third_party_plugins.outcome }}
+            run_third_party_plugin_test=${{ steps.run_third_party_plugin_test.outcome }}
         run: |
           mkdir -p "$RUNNER_TEMP/optimizations-ace-mc-diagnostics"
           printf '%s\n' "$STEP_RESULTS" > "$RUNNER_TEMP/optimizations-ace-mc-diagnostics/steps.txt"
@@ -2464,6 +2497,8 @@ jobs:
             ${{ runner.temp }}/optimizations-ace-mc-diagnostics/dependencies.txt
             ${{ runner.temp }}/optimizations-ace-mc-diagnostics/wordpress.txt
             ${{ runner.temp }}/optimizations-ace-mc-diagnostics/junit.xml
+            ${{ runner.temp }}/optimizations-ace-mc-diagnostics/third-party-plugins.txt
+            ${{ runner.temp }}/optimizations-ace-mc-diagnostics/junit-third-party.xml
           retention-days: 7
           if-no-files-found: warn
 
@@ -2495,7 +2530,7 @@ jobs:
         uses: JasonEtco/create-an-issue@1b14a70e4d8dc185e5cc76d3bec9eab20257b2c5  # v2.9.2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          FAILURE_STAGE: ${{ steps.checkout_code.outcome == 'failure' && 'checkout_code' || steps.setup_php.outcome == 'failure' && 'setup_php' || steps.use_isolated_composer_auth.outcome == 'failure' && 'use_isolated_composer_auth' || steps.php_syntax_lint.outcome == 'failure' && 'php_syntax_lint' || steps.install_subversion.outcome == 'failure' && 'install_subversion' || steps.install_composer_dependencies.outcome == 'failure' && 'install_composer_dependencies' || steps.run_unit_tests.outcome == 'failure' && 'run_unit_tests' || steps.pin_phpunit_for_wordpress_test_suite.outcome == 'failure' && 'pin_phpunit_for_wordpress_test_suite' || steps.verify_phpunit_dependency_versions.outcome == 'failure' && 'verify_phpunit_dependency_versions' || steps.prepare_database.outcome == 'failure' && 'prepare_database' || steps.create_tests_directory_structure.outcome == 'failure' && 'create_tests_directory_structure' || steps.create_wp_tests_install_script.outcome == 'failure' && 'create_wp_tests_install_script' || steps.create_bootstrap_file.outcome == 'failure' && 'create_bootstrap_file' || steps.create_test_file.outcome == 'failure' && 'create_test_file' || steps.create_phpunit_config.outcome == 'failure' && 'create_phpunit_config' || steps.setup_wp_tests.outcome == 'failure' && 'setup_wp_tests' || steps.run_plugin_test.outcome == 'failure' && 'run_plugin_test' || steps.report_test_status.outcome == 'failure' && 'report_test_status' || steps.ensure_repository_files_available_after_failure.outcome == 'failure' && 'ensure_repository_files_available_after_failure' || 'unknown_or_canceled' }}
+          FAILURE_STAGE: ${{ steps.checkout_code.outcome == 'failure' && 'checkout_code' || steps.setup_php.outcome == 'failure' && 'setup_php' || steps.use_isolated_composer_auth.outcome == 'failure' && 'use_isolated_composer_auth' || steps.php_syntax_lint.outcome == 'failure' && 'php_syntax_lint' || steps.install_subversion.outcome == 'failure' && 'install_subversion' || steps.install_composer_dependencies.outcome == 'failure' && 'install_composer_dependencies' || steps.run_unit_tests.outcome == 'failure' && 'run_unit_tests' || steps.pin_phpunit_for_wordpress_test_suite.outcome == 'failure' && 'pin_phpunit_for_wordpress_test_suite' || steps.verify_phpunit_dependency_versions.outcome == 'failure' && 'verify_phpunit_dependency_versions' || steps.prepare_database.outcome == 'failure' && 'prepare_database' || steps.create_tests_directory_structure.outcome == 'failure' && 'create_tests_directory_structure' || steps.create_wp_tests_install_script.outcome == 'failure' && 'create_wp_tests_install_script' || steps.create_bootstrap_file.outcome == 'failure' && 'create_bootstrap_file' || steps.create_test_file.outcome == 'failure' && 'create_test_file' || steps.create_phpunit_config.outcome == 'failure' && 'create_phpunit_config' || steps.setup_wp_tests.outcome == 'failure' && 'setup_wp_tests' || steps.run_plugin_test.outcome == 'failure' && 'run_plugin_test' || steps.install_third_party_plugins.outcome == 'failure' && 'install_third_party_plugins' || steps.run_third_party_plugin_test.outcome == 'failure' && 'run_third_party_plugin_test' || steps.report_test_status.outcome == 'failure' && 'report_test_status' || steps.ensure_repository_files_available_after_failure.outcome == 'failure' && 'ensure_repository_files_available_after_failure' || 'unknown_or_canceled' }}
           PHP_VERSION: ${{ matrix.php-version }}
           WP_VERSION: ${{ matrix.wp-version }}
           DEPENDENCY_VERSIONS: ${{ matrix.dependency-versions }}

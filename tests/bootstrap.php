@@ -499,15 +499,26 @@ function add_query_arg( $key, $value, $url ): string {
  */
 
 /**
- * Record a settings error.
- *
- * @param string $setting Setting slug.
- * @param string $code    Error code.
- * @param string $message Message.
- * @param string $type    Message type.
+ * Define the Settings API function that reports an error on a settings page.
+ * WordPress loads it only in the admin, so it is missing by default. Once
+ * defined it cannot be removed, so tests that need it run in their own process.
  */
-function add_settings_error( $setting, $code, $message, $type = 'error' ): void {
-	$GLOBALS['oam_test']['settings_errors'][] = compact( 'setting', 'code', 'message', 'type' );
+function oam_test_define_settings_api(): void {
+	if ( function_exists( 'add_settings_error' ) ) {
+		return;
+	}
+
+	/**
+	 * Record a settings error.
+	 *
+	 * @param string $setting Setting slug.
+	 * @param string $code    Error code.
+	 * @param string $message Message.
+	 * @param string $type    Message type.
+	 */
+	function add_settings_error( $setting, $code, $message, $type = 'error' ): void {
+		$GLOBALS['oam_test']['settings_errors'][] = compact( 'setting', 'code', 'message', 'type' );
+	}
 }
 
 /**
