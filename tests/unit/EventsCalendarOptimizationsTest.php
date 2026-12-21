@@ -10,7 +10,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 /**
  * Tests for the server-side geocoding key.
  *
- * WordPress fires the Requests library's "requests.before_request" hook as the
+ * WordPress applies the "http_request_args" filter to each request, then fires
+ * the Requests library's "requests.before_request" hook as the
  * "requests-requests.before_request" action, with the URL by reference. That
  * the change reaches the request WordPress sends is left to the integration
  * suite, which runs against WordPress itself.
@@ -18,6 +19,18 @@ use PHPUnit\Framework\Attributes\DataProvider;
 final class EventsCalendarOptimizationsTest extends Oam_Test_Case {
 
 	private const HOOK = 'requests-requests.before_request';
+
+	private const ARGS_HOOK = 'http_request_args';
+
+	/**
+	 * The arguments of a request that WordPress sends with wp_remote_get().
+	 */
+	private const TRUSTED = array( 'reject_unsafe_urls' => false );
+
+	/**
+	 * The arguments of a request that WordPress sends with wp_safe_remote_get(), as for a pingback.
+	 */
+	private const UNTRUSTED = array( 'reject_unsafe_urls' => true );
 
 	private const SERVER_KEY = 'AIzaServerSideKey_123-abc';
 
@@ -36,13 +49,27 @@ final class EventsCalendarOptimizationsTest extends Oam_Test_Case {
 	}
 
 	/**
-	 * Pass a URL to the feature the way WordPress does, and return it as the feature left it.
+	 * Pass a request to the feature the way WordPress does, its arguments first, and return its URL as the feature left it.
+	 *
+	 * @param Optimizations_Ace_Mc_Events_Calendar_Optimizations $feature Feature.
+	 * @param mixed                                              $url     URL.
+	 * @param mixed                                              $args    Request arguments.
+	 * @return mixed
+	 */
+	private static function filtered( Optimizations_Ace_Mc_Events_Calendar_Optimizations $feature, mixed $url, mixed $args = self::TRUSTED ): mixed {
+		$feature->note_request_args( $args, $url );
+
+		return self::sent( $feature, $url );
+	}
+
+	/**
+	 * Pass a URL to the feature's request action alone, as for a redirect, and return it as the feature left it.
 	 *
 	 * @param Optimizations_Ace_Mc_Events_Calendar_Optimizations $feature Feature.
 	 * @param mixed                                              $url     URL.
 	 * @return mixed
 	 */
-	private static function filtered( Optimizations_Ace_Mc_Events_Calendar_Optimizations $feature, mixed $url ): mixed {
+	private static function sent( Optimizations_Ace_Mc_Events_Calendar_Optimizations $feature, mixed $url ): mixed {
 		$feature->use_server_geocoding_key( $url );
 
 		return $url;
@@ -78,17 +105,130 @@ final class EventsCalendarOptimizationsTest extends Oam_Test_Case {
 	/**
 	 * With a key, the feature listens for every outgoing request, in the admin and on the front end.
 	 */
-	public function test_key_adds_the_request_action_everywhere(): void {
+	public function test_key_adds_the_request_hooks_everywhere(): void {
 		foreach ( array( true, false ) as $is_admin ) {
 			oam_test_reset_state();
 			$GLOBALS['oam_test']['is_admin'] = $is_admin;
 
 			$feature = $this->registered_feature();
 
-			$this->assertSame( array( self::HOOK ), $this->hooked_names() );
+			$this->assertSame( array( self::ARGS_HOOK, self::HOOK ), $this->hooked_names() );
 			$this->assertSame( 10, has_action( self::HOOK, array( $feature, 'use_server_geocoding_key' ) ) );
 			$this->assertSame( 1, $GLOBALS['oam_test']['hooks'][ self::HOOK ][10][0]['accepted_args'] );
 		}
+	}
+
+	/**
+	 * The arguments filter runs last, after the filters that could change "reject_unsafe_urls", and reads the URL too.
+	 */
+	public function test_arguments_filter_runs_last_with_the_url(): void {
+		$feature = $this->registered_feature();
+
+		$this->assertSame( PHP_INT_MAX, has_filter( self::ARGS_HOOK, array( $feature, 'note_request_args' ) ) );
+		$this->assertSame( 2, $GLOBALS['oam_test']['hooks'][ self::ARGS_HOOK ][ PHP_INT_MAX ][0]['accepted_args'] );
+	}
+
+	/**
+	 * The arguments filter returns every value it is given unchanged.
+	 *
+	 * @param mixed $args Request arguments.
+	 */
+	#[DataProvider( 'provide_request_args' )]
+	public function test_arguments_are_returned_unchanged( mixed $args ): void {
+		$feature = $this->registered_feature();
+
+		$this->assertSame( $args, $feature->note_request_args( $args, self::GEOCODING_URL ) );
+		$this->assertSame( $args, $feature->note_request_args( $args, 'https://example.org/' ) );
+	}
+
+	/**
+	 * Request arguments, as WordPress or another plugin's filter could leave them.
+	 *
+	 * @return array<string, array{0: mixed}>
+	 */
+	public static function provide_request_args(): array {
+		return array(
+			'trusted'      => array( self::TRUSTED ),
+			'untrusted'    => array( self::UNTRUSTED ),
+			'more keys'    => array(
+				array(
+					'reject_unsafe_urls' => false,
+					'timeout'            => 5,
+					'headers'            => array( 'Accept' => 'application/json' ),
+				),
+			),
+			'empty'        => array( array() ),
+			'not an array' => array( 'reject_unsafe_urls=0' ),
+			'null'         => array( null ),
+		);
+	}
+
+	/**
+	 * A geocoding request for a URL that its caller does not trust goes out without the key.
+	 *
+	 * WordPress's pingback handler fetches the source URL that any visitor
+	 * names with wp_safe_remote_get(), which sets "reject_unsafe_urls"; a
+	 * visitor must not be able to make the site spend the key's quota.
+	 *
+	 * @param mixed $args Request arguments.
+	 */
+	#[DataProvider( 'provide_args_that_refuse_the_key' )]
+	public function test_untrusted_geocoding_request_gets_no_key( mixed $args ): void {
+		$this->assertSame( self::GEOCODING_URL, self::filtered( $this->registered_feature(), self::GEOCODING_URL, $args ) );
+	}
+
+	/**
+	 * Request arguments that do not show a trusted request; each fails closed.
+	 *
+	 * @return array<string, array{0: mixed}>
+	 */
+	public static function provide_args_that_refuse_the_key(): array {
+		return array(
+			'wp_safe_remote_get()'          => array( self::UNTRUSTED ),
+			'truthy value from a filter'    => array( array( 'reject_unsafe_urls' => 1 ) ),
+			'falsy value of the wrong type' => array( array( 'reject_unsafe_urls' => 0 ) ),
+			'argument removed by a filter'  => array( array( 'timeout' => 5 ) ),
+			'arguments not an array'        => array( 'reject_unsafe_urls=0' ),
+		);
+	}
+
+	/**
+	 * A request whose arguments the feature never saw goes out without the key.
+	 */
+	public function test_request_without_seen_arguments_gets_no_key(): void {
+		$this->assertSame( self::GEOCODING_URL, self::sent( $this->registered_feature(), self::GEOCODING_URL ) );
+	}
+
+	/**
+	 * The key goes into one request only: a redirect that the request follows fires the action again, without the key.
+	 */
+	public function test_key_goes_into_one_request_only(): void {
+		$feature = $this->registered_feature();
+
+		$this->assertSame( 'https://maps.googleapis.com/maps/api/geocode/json?address=1+Main+St&key=' . self::SERVER_KEY, self::filtered( $feature, self::GEOCODING_URL ) );
+		$this->assertSame( self::GEOCODING_URL, self::sent( $feature, self::GEOCODING_URL ) );
+	}
+
+	/**
+	 * A trusted request to another address that redirects to a geocoding URL does not carry the key there.
+	 */
+	public function test_redirect_to_a_geocoding_url_gets_no_key(): void {
+		$feature = $this->registered_feature();
+
+		$this->assertSame( 'https://example.org/', self::filtered( $feature, 'https://example.org/' ) );
+		$this->assertSame( self::GEOCODING_URL, self::sent( $feature, self::GEOCODING_URL ) );
+	}
+
+	/**
+	 * Each request's arguments decide anew: an untrusted request after a trusted one gets no key.
+	 */
+	public function test_each_request_is_decided_by_its_own_arguments(): void {
+		$feature = $this->registered_feature();
+
+		$feature->note_request_args( self::TRUSTED, self::GEOCODING_URL );
+		$feature->note_request_args( self::UNTRUSTED, self::GEOCODING_URL );
+
+		$this->assertSame( self::GEOCODING_URL, self::sent( $feature, self::GEOCODING_URL ) );
 	}
 
 	/**
@@ -179,6 +319,10 @@ final class EventsCalendarOptimizationsTest extends Oam_Test_Case {
 
 		foreach ( array( null, false, 7, array( self::GEOCODING_URL ) ) as $foreign ) {
 			$this->assertSame( $foreign, self::filtered( $feature, $foreign ) );
+
+			// Approved for a geocoding URL, the request action still refuses a URL of another type.
+			$feature->note_request_args( self::TRUSTED, self::GEOCODING_URL );
+			$this->assertSame( $foreign, self::sent( $feature, $foreign ) );
 		}
 	}
 

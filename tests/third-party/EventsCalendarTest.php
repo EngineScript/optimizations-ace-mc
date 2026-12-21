@@ -79,6 +79,43 @@ final class EventsCalendarTest extends Optimizations_Ace_Mc_Third_Party_Test_Cas
 	}
 
 	/**
+	 * A pingback whose source is a geocoding URL makes WordPress fetch it without the key.
+	 *
+	 * Any visitor can send a pingback, and WordPress fetches its source URL with
+	 * wp_safe_remote_get(). With the key on that request, a visitor could make the
+	 * site spend the key's quota.
+	 */
+	public function test_pingback_source_request_carries_no_key() {
+		require_once ABSPATH . WPINC . '/class-IXR.php';
+		require_once ABSPATH . WPINC . '/class-wp-xmlrpc-server.php';
+
+		$feature = new Optimizations_Ace_Mc_Events_Calendar_Optimizations( $this->settings_with( array( 'tec_geocoding_api_key' => self::SERVER_KEY ) ) );
+		$feature->register_hooks();
+
+		$source  = 'https://maps.googleapis.com/maps/api/geocode/json?address=x';
+		$target  = (string) get_permalink( self::factory()->post->create( array( 'ping_status' => 'open' ) ) );
+		$address = $_SERVER['REMOTE_ADDR'] ?? null;
+
+		$_SERVER['REMOTE_ADDR'] = '192.0.2.1';
+
+		try {
+			$url = $this->url_sent_by(
+				static function () use ( $source, $target ): void {
+					( new wp_xmlrpc_server() )->pingback_ping( array( $source, $target ) );
+				}
+			);
+		} finally {
+			if ( null === $address ) {
+				unset( $_SERVER['REMOTE_ADDR'] );
+			} else {
+				$_SERVER['REMOTE_ADDR'] = $address;
+			}
+		}
+
+		$this->assertSame( $source, $url );
+	}
+
+	/**
 	 * The server-side key replaces The Events Calendar's built-in key in a geocoding request that carries it.
 	 */
 	public function test_server_key_replaces_a_key_in_the_request() {

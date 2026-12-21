@@ -2000,9 +2000,10 @@ jobs:
                * Send a request with WordPress and return the URL that the Requests
                * library was about to send it to. A later callback on the same
                * action records the URL and stops the request, so nothing leaves
-               * the runner.
+               * the runner. With $safe, the request goes out the way WordPress
+               * fetches a URL that it does not trust, such as a pingback source.
                */
-              private function url_sent_for(string $url): string {
+              private function url_sent_for(string $url, bool $safe = false): string {
                   $sent = null;
                   $stop = static function (&$request_url) use (&$sent) {
                       $sent = $request_url;
@@ -2010,7 +2011,7 @@ jobs:
                   };
                   add_action('requests-requests.before_request', $stop, 99);
                   try {
-                      wp_remote_get($url);
+                      $safe ? wp_safe_remote_get($url) : wp_remote_get($url);
                       $this->fail('The request was not stopped.');
                   } catch (RuntimeException $exception) {
                       $this->assertSame('optimizations-ace-mc test: request stopped', $exception->getMessage());
@@ -2315,6 +2316,15 @@ jobs:
                   );
                   $other = 'https://maps.googleapis.com/maps/api/place/textsearch/json?query=x&key=AIzaBrowserKey';
                   $this->assertSame($other, $this->url_sent_for($other));
+              }
+
+              public function test_untrusted_geocoding_request_goes_out_without_the_key() {
+                  (new Optimizations_Ace_Mc_Events_Calendar_Optimizations($this->settings_with([self::GEOCODING_KEY => 'AIzaServerKey'])))->register_hooks();
+                  $this->assertSame(self::GEOCODING_URL, $this->url_sent_for(self::GEOCODING_URL, true));
+                  $this->assertSame(
+                      'https://maps.googleapis.com/maps/api/geocode/json?address=1+Main+St&key=AIzaServerKey',
+                      $this->url_sent_for(self::GEOCODING_URL)
+                  );
               }
 
               public function test_geocoding_request_is_unchanged_without_a_key() {
