@@ -69,6 +69,8 @@ The Events Calendar uses the key under **Events > Settings > Integrations** both
 
 Yes. The key replaces the key of every Google Geocoding API request that the site sends from the server through WordPress, whichever plugin sends it. That includes the server-side geocoding of WP Store Locator, which has its own server key setting. Requests to other Google Maps APIs, and maps in the browser, are not changed.
 
+The key is not added to a request for a URL that WordPress does not trust, such as the source address of a pingback, which any visitor can send. Those requests go out without it, so that visitors cannot spend the key's quota. If a security plugin marks every request as untrusted (with the `http_request_reject_unsafe_urls` filter), no request gets the key.
+
 = Will this plugin slow down my site? =
 
 No, this plugin is designed to improve performance by adding useful admin enhancements and optimizations. All features are optional and can be disabled if not needed.
@@ -80,7 +82,7 @@ Yes, this plugin focuses on specific admin and functionality enhancements rather
 == Changelog ==
 
 = Unreleased =
-* Added: A "Server-Side Geocoding API Key" option for The Events Calendar. The plugin sends server-side Google Maps geocoding requests, such as venue address lookups, with this second key, restricted to the server's IP address, in place of the key under Events > Settings > Integrations
+* Added: A "Server-Side Geocoding API Key" option for The Events Calendar. The plugin sends server-side Google Maps geocoding requests, such as venue address lookups, with this second key, restricted to the server's IP address, in place of the key under Events > Settings > Integrations. Requests for a URL that WordPress does not trust, such as a pingback source, go out without it
 * Added: A key that is not a valid Google API key is not saved, and the settings page says so
 
 = 1.7.0 - 2026-11-26 =

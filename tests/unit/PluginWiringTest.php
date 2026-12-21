@@ -165,6 +165,7 @@ final class PluginWiringTest extends Oam_Test_Case {
 				'admin_enqueue_scripts',
 				'admin_init',
 				'admin_menu',
+				'http_request_args',
 				'manage_users_columns',
 				'manage_users_custom_column',
 				'manage_users_sortable_columns',
