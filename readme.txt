@@ -4,7 +4,7 @@ Tags: optimization, performance, wp-optimizer, speed, seo
 Requires at least: 7.0
 Tested up to: 7.2
 Requires PHP: 8.3
-Stable tag: 1.7.0
+Stable tag: 1.8.0
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -81,7 +81,7 @@ Yes, this plugin focuses on specific admin and functionality enhancements rather
 
 == Changelog ==
 
-= Unreleased =
+= 1.8.0 - 2026-12-27 =
 * Added: A "Server-Side Geocoding API Key" option for The Events Calendar. The plugin sends server-side Google Maps geocoding requests, such as venue address lookups, with this second key, restricted to the server's IP address, in place of the key under Events > Settings > Integrations. Requests for a URL that WordPress does not trust, such as a pingback source, go out without it
 * Added: A key that is not a valid Google API key is not saved, and the settings page says so
 
