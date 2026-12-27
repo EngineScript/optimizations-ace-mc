@@ -31,7 +31,8 @@
     "automattic/vipwpcs": "^3.0.1",
     "z4kn4fein/php-semver": "^3.0",
     "rector/rector": "^2.6",
-    "slevomat/coding-standard": "^8.22.1"
+    "slevomat/coding-standard": "^8.22.1",
+    "infection/infection": "^0.35.16"
   },
   "scripts": {
     "phpcs": "phpcs --standard=phpcs-wordpress.xml",
@@ -42,6 +43,14 @@
     "phpstan": "phpstan analyze --memory-limit=1G",
     "rector": "rector process --dry-run --no-progress-bar",
     "test": "phpunit --configuration phpunit.xml --testsuite unit --fail-on-empty-test-suite",
+    "mutation": [
+      "Composer\\Config::disableProcessTimeout",
+      "python .github/scripts/run-mutation-tests.py"
+    ],
+    "mutation:changed": [
+      "Composer\\Config::disableProcessTimeout",
+      "python .github/scripts/run-mutation-tests.py --changed"
+    ],
     "make-pot": [
       "wp i18n make-pot . languages/optimizations-ace-mc.pot --slug=optimizations-ace-mc --domain=optimizations-ace-mc --include=optimizations-ace-mc.php,includes --headers={\\\"Report-Msgid-Bugs-To\\\":\\\"https://github.com/EngineScript/optimizations-ace-mc/issues\\\"}",
       "git diff --quiet --ignore-matching-lines=POT-Creation-Date: -- languages/optimizations-ace-mc.pot && git checkout -- languages/optimizations-ace-mc.pot || exit 0"
@@ -58,7 +67,8 @@
   },
   "config": {
     "allow-plugins": {
-      "dealerdirect/phpcodesniffer-composer-installer": true
+      "dealerdirect/phpcodesniffer-composer-installer": true,
+      "infection/extension-installer": false
     },
     "platform": {
       "php": "8.3.16"
