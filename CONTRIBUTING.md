@@ -185,7 +185,7 @@ function optimizations_ace_mc_example_function( string $input ): string {
    - Run the PHPUnit unit tests with `composer test`.
    - Run the JavaScript tests with `npm test`.
    - Run the JavaScript, Markdown and CSS linters with `npm run lint:js`, `npm run lint:md` and `npm run lint:css`.
-   - The lint job also runs yamllint, actionlint, zizmor, Ruff and mypy on the workflows and the scripts in `.github`; `.github/lint-requirements.txt` pins their versions.
+   - The lint job also runs yamllint, actionlint, zizmor, Ruff and mypy on the workflows and the scripts in `.github`; `tools/lint-requirements.txt` pins their versions and checksums.
    - The compatibility workflow on GitHub runs all of these, and the WordPress integration tests, on every push and pull request.
 
 ## Submitting Changes
