@@ -66,6 +66,7 @@
 /composer.lock
 /eslint.config.mjs
 /eslint.wordpress.config.mjs
+/infection.json5
 /package.json
 /package-lock.json
 /phpcs.xml
