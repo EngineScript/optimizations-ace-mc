@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The settings page says when WP Store Locator or The Events Calendar is not active, and what its settings do until it is. The introductions of the four sections, which repeated the names of the settings, are gone
+- The "Disable REST API" setting is now called "Disable Store Locator REST API". It has never changed the REST API of the rest of the site
+
 ### Fixed
 
 - A server-side geocoding API key that is not valid no longer erases the key that was stored before. The stored key stays in use, and the error on the settings page says so. To remove the key, empty the field

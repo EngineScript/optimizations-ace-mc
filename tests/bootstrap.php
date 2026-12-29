@@ -58,6 +58,7 @@ function oam_test_reset_state(): void {
 		'options_pages'        => array(),
 		'registered_settings'  => array(),
 		'settings_sections'    => array(),
+		'post_types'           => array(),
 		'settings_fields'      => array(),
 		'page_title'           => 'ACE MC Optimizations',
 		'styles'               => array(),
@@ -558,6 +559,15 @@ function register_setting( $group, $name, $args = array() ): void {
  */
 function add_settings_section( $id, $title, $callback, $page ): void {
 	$GLOBALS['oam_test']['settings_sections'][] = compact( 'id', 'title', 'callback', 'page' );
+}
+
+/**
+ * Whether a post type is registered.
+ *
+ * @param string $post_type Post type.
+ */
+function post_type_exists( $post_type ): bool {
+	return in_array( $post_type, $GLOBALS['oam_test']['post_types'], true );
 }
 
 /**

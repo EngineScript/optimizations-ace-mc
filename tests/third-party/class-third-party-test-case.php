@@ -34,6 +34,18 @@ abstract class Optimizations_Ace_Mc_Third_Party_Test_Case extends WP_UnitTestCas
 	}
 
 	/**
+	 * What the settings page prints above the settings of a section.
+	 *
+	 * @param string $section Section ID.
+	 */
+	protected function section_text( string $section ): string {
+		ob_start();
+		( new Optimizations_Ace_Mc_Admin_Page( new Optimizations_Ace_Mc_Settings() ) )->section_callback( array( 'id' => $section ) );
+
+		return (string) ob_get_clean();
+	}
+
+	/**
 	 * Make is_admin() true, as on the users screen of the admin.
 	 */
 	protected function use_admin_screen(): void {
