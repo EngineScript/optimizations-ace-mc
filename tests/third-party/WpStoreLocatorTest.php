@@ -95,6 +95,16 @@ final class WpStoreLocatorTest extends Optimizations_Ace_Mc_Third_Party_Test_Cas
 	}
 
 	/**
+	 * The settings page says that WP Store Locator is not active only when it is not.
+	 */
+	public function test_settings_page_sees_that_the_plugin_is_active() {
+		$this->assertSame( '', $this->section_text( 'wpsl_section' ) );
+
+		unregister_post_type( 'wpsl_stores' );
+		$this->assertStringContainsString( 'WP Store Locator is not active.', $this->section_text( 'wpsl_section' ) );
+	}
+
+	/**
 	 * The categories go into WP Store Locator's info window template, in front of its action links, and the rest of the template is kept.
 	 */
 	public function test_info_window_shows_the_categories_before_the_actions() {

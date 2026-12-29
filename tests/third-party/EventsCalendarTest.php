@@ -47,6 +47,20 @@ final class EventsCalendarTest extends Optimizations_Ace_Mc_Third_Party_Test_Cas
 	}
 
 	/**
+	 * The settings page says that The Events Calendar is not active only when it is not.
+	 */
+	public function test_settings_page_sees_that_the_plugin_is_active() {
+		// The test library removes post types that a plugin registered after each test.
+		if ( ! post_type_exists( 'tribe_events' ) ) {
+			Tribe__Events__Main::instance()->registerPostType();
+		}
+		$this->assertSame( '', $this->section_text( 'tec_section' ) );
+
+		unregister_post_type( 'tribe_events' );
+		$this->assertStringContainsString( 'The Events Calendar is not active.', $this->section_text( 'tec_section' ) );
+	}
+
+	/**
 	 * Without the option, The Events Calendar's geocoding request carries no key of its own.
 	 */
 	public function test_geocoding_request_without_the_option_carries_no_key() {

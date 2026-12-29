@@ -303,27 +303,76 @@ final class AdminPageTest extends Oam_Test_Case {
 	}
 
 	/**
-	 * Each section has its own introduction, printed as a paragraph of text.
+	 * What the four sections print above their settings.
+	 *
+	 * @param array<int, string> $post_types Registered post types.
+	 * @return array<string, string> Output by section.
 	 */
-	public function test_section_introductions_are_escaped(): void {
-		$this->use_translation_with_markup();
-		$page          = $this->registered_page();
-		$introductions = array();
+	private function section_texts( array $post_types ): array {
+		$GLOBALS['oam_test']['post_types'] = $post_types;
+		$page                              = $this->registered_page();
+		$texts                             = array();
 
-		foreach ( array_column( $GLOBALS['oam_test']['settings_sections'], 'id' ) as $id ) {
-			$html = $this->output_of( static fn() => $page->section_callback( array( 'id' => $id ) ) );
-			$this->assertStringStartsWith( '<p>', $html, $id );
-			$this->assert_no_raw_markup( $html );
-			$introductions[] = $html;
+		foreach ( array( 'woocommerce_section', 'wpsl_section', 'tec_section', 'admin_section' ) as $id ) {
+			$texts[ $id ] = $this->output_of( static fn() => $page->section_callback( array( 'id' => $id ) ) );
 		}
 
-		$this->assertCount( 4, array_unique( $introductions ) );
+		return $texts;
 	}
 
 	/**
-	 * A section that is not one of the plugin's prints no introduction.
+	 * A section says when the optional plugin it is for is not active, and nothing when it is.
 	 */
-	public function test_unknown_section_prints_no_introduction(): void {
+	public function test_sections_name_the_plugin_that_is_not_active(): void {
+		$store_locator = '<p>WP Store Locator is not active. These settings have no effect until it is.</p>';
+		$calendar      = '<p>The Events Calendar is not active. The key is used only for geocoding requests that other plugins send from this server.</p>';
+
+		foreach (
+			array(
+				array( array( 'post' ), $store_locator, $calendar ),
+				array( array( 'post', 'wpsl_stores' ), '', $calendar ),
+				array( array( 'post', 'tribe_events' ), $store_locator, '' ),
+				array( array( 'post', 'wpsl_stores', 'tribe_events' ), '', '' ),
+			) as list( $post_types, $wpsl_section, $tec_section )
+		) {
+			$this->assertSame(
+				array(
+					'woocommerce_section' => '',
+					'wpsl_section'        => $wpsl_section,
+					'tec_section'         => $tec_section,
+					'admin_section'       => '',
+				),
+				$this->section_texts( $post_types ),
+				implode( ', ', $post_types )
+			);
+		}
+	}
+
+	/**
+	 * The texts above the settings are escaped.
+	 */
+	public function test_section_texts_are_escaped(): void {
+		$this->use_translation_with_markup();
+
+		foreach ( array_filter( $this->section_texts( array() ) ) as $html ) {
+			$this->assertStringStartsWith( '<p>', $html );
+			$this->assert_no_raw_markup( $html );
+		}
+	}
+
+	/**
+	 * The store locator's REST setting names the store locator, so that it is not read as the REST API of the whole site.
+	 */
+	public function test_rest_setting_names_the_store_locator(): void {
+		$this->registered_page();
+
+		$this->assertSame( 'Disable Store Locator REST API', array_column( $GLOBALS['oam_test']['settings_fields'], 'title', 'id' )['wpsl_disable_rest_api'] );
+	}
+
+	/**
+	 * A section that is not one of the plugin's prints nothing.
+	 */
+	public function test_unknown_section_prints_nothing(): void {
 		$page = $this->registered_page();
 
 		foreach ( array( array(), array( 'id' => '' ), array( 'id' => 'default' ) ) as $section ) {

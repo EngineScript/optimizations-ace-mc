@@ -135,7 +135,7 @@ final class Optimizations_Ace_Mc_Admin_Page {
 		);
 
 		$this->add_checkbox_field( 'wpsl_show_store_categories', esc_html__( 'Show Store Categories', 'optimizations-ace-mc' ), 'wpsl_section' );
-		$this->add_checkbox_field( 'wpsl_disable_rest_api', esc_html__( 'Disable REST API', 'optimizations-ace-mc' ), 'wpsl_section' );
+		$this->add_checkbox_field( 'wpsl_disable_rest_api', esc_html__( 'Disable Store Locator REST API', 'optimizations-ace-mc' ), 'wpsl_section' );
 	}
 
 	/**
@@ -205,25 +205,26 @@ final class Optimizations_Ace_Mc_Admin_Page {
 	}
 
 	/**
-	 * Print the introduction of a settings section.
+	 * Say above a section's settings when the plugin they are for is not active.
 	 *
-	 * WordPress passes the section's arguments, which name the section.
+	 * WordPress passes the section's arguments, which name the section. WooCommerce
+	 * needs no such text, because WordPress keeps it active for this plugin.
 	 *
 	 * @since 1.8.0
+	 * @since 1.8.1 Prints a text only for a plugin that is not active, in place of an introduction.
 	 * @param array{id?:string} $section Section arguments.
 	 * @psalm-api
 	 */
 	public function section_callback( array $section ): void {
-		$introduction = match ( $section['id'] ?? '' ) {
-			'woocommerce_section' => __( 'Configure WooCommerce-specific optimizations. These features enhance the WooCommerce experience and admin functionality.', 'optimizations-ace-mc' ),
-			'wpsl_section' => __( 'Configure WP Store Locator optimizations. These features enhance store locator functionality and security.', 'optimizations-ace-mc' ),
-			'tec_section' => __( 'Configure The Events Calendar optimizations. These features help The Events Calendar work with restricted Google Maps API keys.', 'optimizations-ace-mc' ),
-			'admin_section' => __( 'Configure WordPress admin interface optimizations. These features enhance the admin experience.', 'optimizations-ace-mc' ),
-			default => '',
+		[ $post_type, $hint ] = match ( $section['id'] ?? '' ) {
+			'wpsl_section' => [ 'wpsl_stores', __( 'WP Store Locator is not active. These settings have no effect until it is.', 'optimizations-ace-mc' ) ],
+			'tec_section' => [ 'tribe_events', __( 'The Events Calendar is not active. The key is used only for geocoding requests that other plugins send from this server.', 'optimizations-ace-mc' ) ],
+			default => [ '', '' ],
 		};
 
-		if ( '' !== $introduction ) {
-			echo '<p>' . esc_html( $introduction ) . '</p>';
+		// A plugin that is active has registered its post type by the time a page prints.
+		if ( '' !== $hint && ! post_type_exists( $post_type ) ) {
+			echo '<p>' . esc_html( $hint ) . '</p>';
 		}
 	}
 
