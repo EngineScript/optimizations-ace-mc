@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-27T07:43:55+00:00\n"
+"POT-Creation-Date: 2026-12-29T07:34:33+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: optimizations-ace-mc\n"
@@ -144,35 +144,35 @@ msgstr ""
 msgid "(opens in a new tab)"
 msgstr ""
 
-#: includes/class-optimizations-ace-mc-settings.php:221
-msgid "The Google Maps API key was not saved. A key holds only letters, digits, hyphens, and underscores."
+#: includes/class-optimizations-ace-mc-settings.php:243
+msgid "The Google Maps API key was not saved, and the earlier setting was kept. A key holds only letters, digits, hyphens, and underscores. To remove the key, empty the field."
 msgstr ""
 
-#: includes/class-optimizations-ace-mc-settings.php:257
+#: includes/class-optimizations-ace-mc-settings.php:278
 msgid "Show empty product categories when WooCommerce lists subcategories on classic shop and category pages."
 msgstr ""
 
-#: includes/class-optimizations-ace-mc-settings.php:258
+#: includes/class-optimizations-ace-mc-settings.php:279
 msgid "Hide the product count next to category names when WooCommerce lists subcategories on classic shop and category pages."
 msgstr ""
 
-#: includes/class-optimizations-ace-mc-settings.php:259
+#: includes/class-optimizations-ace-mc-settings.php:280
 msgid "Add a column to the WordPress users admin table showing the total number of WooCommerce orders for each user, across all order statuses."
 msgstr ""
 
-#: includes/class-optimizations-ace-mc-settings.php:260
+#: includes/class-optimizations-ace-mc-settings.php:281
 msgid "Display store categories in the store locator info windows."
 msgstr ""
 
-#: includes/class-optimizations-ace-mc-settings.php:261
+#: includes/class-optimizations-ace-mc-settings.php:282
 msgid "Disable the REST API endpoint for the WP Store Locator post type for security."
 msgstr ""
 
-#: includes/class-optimizations-ace-mc-settings.php:262
+#: includes/class-optimizations-ace-mc-settings.php:283
 msgid "A second Google Maps API key, used only for the geocoding requests that the server sends, such as when The Events Calendar looks up a venue address. Restrict it to this server's IP address and to the Geocoding API. The key under Events > Settings > Integrations stays in use for the maps in the browser. Leave empty to turn this off."
 msgstr ""
 
-#: includes/class-optimizations-ace-mc-settings.php:263
+#: includes/class-optimizations-ace-mc-settings.php:284
 msgid "Add a registration date column to the WordPress users admin table."
 msgstr ""
 

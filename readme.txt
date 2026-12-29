@@ -81,6 +81,9 @@ Yes, this plugin focuses on specific admin and functionality enhancements rather
 
 == Changelog ==
 
+= Unreleased =
+* Fixed: Saving an API key that is not valid no longer erases the key that was stored before. To remove the key, empty the field
+
 = 1.8.0 - 2026-12-27 =
 * Added: A "Server-Side Geocoding API Key" option for The Events Calendar. The plugin sends server-side Google Maps geocoding requests, such as venue address lookups, with this second key, restricted to the server's IP address, in place of the key under Events > Settings > Integrations. Requests for a URL that WordPress does not trust, such as a pingback source, go out without it
 * Added: A key that is not a valid Google API key is not saved, and the settings page says so

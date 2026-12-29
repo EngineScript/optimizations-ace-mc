@@ -2340,8 +2340,10 @@ jobs:
                   $this->assertSame('AIzaKey-1_2', get_option(self::OPTION)[self::GEOCODING_KEY]);
                   $this->assertSame([], get_settings_errors(self::OPTION));
                   update_option(self::OPTION, [self::GEOCODING_KEY => 'not a key']);
-                  $this->assertSame('', get_option(self::OPTION)[self::GEOCODING_KEY]);
+                  $this->assertSame('AIzaKey-1_2', get_option(self::OPTION)[self::GEOCODING_KEY], 'A rejected key does not erase the stored one.');
                   $this->assertSame(['tec_geocoding_api_key_rejected'], array_column(get_settings_errors(self::OPTION), 'code'));
+                  update_option(self::OPTION, [self::GEOCODING_KEY => '']);
+                  $this->assertSame('', get_option(self::OPTION)[self::GEOCODING_KEY], 'An empty field removes the key.');
               }
 
               public function test_wordpress_version_compatibility() {
