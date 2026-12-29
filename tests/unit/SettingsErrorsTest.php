@@ -58,6 +58,54 @@ final class SettingsErrorsTest extends Oam_Test_Case {
 	}
 
 	/**
+	 * A submitted key that is not valid leaves the stored key in place; the other settings are saved.
+	 */
+	public function test_rejected_key_does_not_replace_the_stored_key(): void {
+		$settings = $this->settings_with(
+			array(
+				self::KEY                    => 'AIzaStored',
+				'wpsl_disable_rest_api'      => true,
+				'wpsl_show_store_categories' => false,
+			)
+		);
+
+		$result = $settings->sanitize_settings(
+			array(
+				self::KEY                    => 'not a key',
+				'wpsl_show_store_categories' => '1',
+			)
+		);
+
+		$this->assertSame( 'AIzaStored', $result[ self::KEY ] );
+		$this->assertTrue( $result['wpsl_show_store_categories'] );
+		$this->assertFalse( $result['wpsl_disable_rest_api'] );
+		$this->assertCount( 1, $GLOBALS['oam_test']['settings_errors'] );
+	}
+
+	/**
+	 * The key that stays is the one stored at that moment, not the one read when the request began.
+	 */
+	public function test_rejected_key_keeps_the_key_stored_now(): void {
+		$settings = $this->settings_with( array( self::KEY => 'AIzaOld' ) );
+		$this->settings_with( array( self::KEY => 'AIzaNew' ) );
+
+		$this->assertSame( 'AIzaNew', $settings->sanitize_settings( array( self::KEY => 'not a key' ) )[ self::KEY ] );
+	}
+
+	/**
+	 * A valid key replaces the stored key, and an empty field or an empty submission removes it.
+	 */
+	public function test_valid_or_empty_key_replaces_the_stored_key(): void {
+		$settings = $this->settings_with( array( self::KEY => 'AIzaStored' ) );
+
+		$this->assertSame( 'AIzaNew', $settings->sanitize_settings( array( self::KEY => 'AIzaNew' ) )[ self::KEY ] );
+		$this->assertSame( '', $settings->sanitize_settings( array( self::KEY => '' ) )[ self::KEY ] );
+		$this->assertSame( '', $settings->sanitize_settings( array( self::KEY => '  ' ) )[ self::KEY ] );
+		$this->assertSame( '', $settings->sanitize_settings( array() )[ self::KEY ] );
+		$this->assertSame( '', $settings->sanitize_settings( null )[ self::KEY ] );
+	}
+
+	/**
 	 * Reading a stored key that is not valid drops it without reporting anything.
 	 */
 	public function test_reading_a_stored_invalid_key_reports_nothing(): void {

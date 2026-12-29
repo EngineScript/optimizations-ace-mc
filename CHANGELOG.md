@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- A server-side geocoding API key that is not valid no longer erases the key that was stored before. The stored key stays in use, and the error on the settings page says so. To remove the key, empty the field
+
 ## [1.8.0] - 2026-12-27
 
 ### Added

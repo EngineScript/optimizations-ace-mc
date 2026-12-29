@@ -142,8 +142,8 @@ final class Optimizations_Ace_Mc_Settings {
 	 * Sanitize submitted settings.
 	 *
 	 * Core passes null when every checkbox is cleared, so any non-array input
-	 * is treated as an empty submission. A submitted API key that is not
-	 * saved is reported on the settings page.
+	 * is treated as an empty submission. A submitted API key that is not valid
+	 * is reported on the settings page, and the stored key stays.
 	 *
 	 * @since 1.0.9
 	 * @param mixed $input Raw input data.
@@ -153,11 +153,17 @@ final class Optimizations_Ace_Mc_Settings {
 	public function sanitize_settings( mixed $input ): array {
 		$sanitized = $this->normalize( $input );
 
-		if ( is_array( $input ) ) {
-			$this->report_rejected_api_keys( $input, $sanitized );
+		if ( ! is_array( $input ) ) {
+			return $sanitized;
 		}
 
-		return $sanitized;
+		$rejected = $this->rejected_api_keys( $input, $sanitized );
+		$this->report_rejected_api_keys( $rejected );
+
+		// A mistyped key must not erase the one in use; only an empty field does.
+		$stored = $this->normalize( get_option( self::OPTION_NAME, [] ) );
+
+		return array_merge( $sanitized, array_intersect_key( $stored, array_flip( $rejected ) ) );
 	}
 
 	/**
@@ -199,28 +205,43 @@ final class Optimizations_Ace_Mc_Settings {
 	}
 
 	/**
+	 * Get the settings whose submitted API key is not valid. An empty field is not among them.
+	 *
+	 * @since 1.8.1
+	 * @param array<array-key, mixed>    $input     Submitted settings.
+	 * @param array<string, bool|string> $sanitized Sanitized settings.
+	 * @return array<int, string> Setting keys.
+	 */
+	private function rejected_api_keys( array $input, array $sanitized ): array {
+		return array_keys(
+			array_filter(
+				$sanitized,
+				fn ( bool|string $value, string $key ): bool => '' === $value && $this->is_filled( $input[ $key ] ?? '' ),
+				ARRAY_FILTER_USE_BOTH
+			)
+		);
+	}
+
+	/**
 	 * Tell the user when a submitted API key was not saved.
 	 *
 	 * The Settings API function is only loaded in the admin; outside it, such
-	 * as when the option is updated from WP-CLI, the key is dropped silently.
+	 * as when the option is updated from WP-CLI, the key is refused silently.
 	 *
 	 * @since 1.8.0
-	 * @param array<array-key, mixed>    $input     Submitted settings.
-	 * @param array<string, bool|string> $sanitized Sanitized settings.
+	 * @param array<int, string> $rejected Settings whose submitted API key is not valid.
 	 */
-	private function report_rejected_api_keys( array $input, array $sanitized ): void {
+	private function report_rejected_api_keys( array $rejected ): void {
 		if ( ! function_exists( 'add_settings_error' ) ) {
 			return;
 		}
 
-		foreach ( self::DEFAULT_SETTINGS as $key => $default ) {
-			if ( is_string( $default ) && '' === $sanitized[ $key ] && $this->is_filled( $input[ $key ] ?? '' ) ) {
-				add_settings_error(
-					self::OPTION_NAME,
-					$key . '_rejected',
-					__( 'The Google Maps API key was not saved. A key holds only letters, digits, hyphens, and underscores.', 'optimizations-ace-mc' )
-				);
-			}
+		foreach ( $rejected as $key ) {
+			add_settings_error(
+				self::OPTION_NAME,
+				$key . '_rejected',
+				__( 'The Google Maps API key was not saved, and the earlier setting was kept. A key holds only letters, digits, hyphens, and underscores. To remove the key, empty the field.', 'optimizations-ace-mc' )
+			);
 		}
 	}
 
