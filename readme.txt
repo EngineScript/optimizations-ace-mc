@@ -63,11 +63,11 @@ WooCommerce is required. WordPress will not activate this plugin unless WooComme
 
 = Why would I need a second Google Maps API key for The Events Calendar? =
 
-The Events Calendar uses the key under **Events > Settings > Integrations** both for the maps in visitors' browsers and for the geocoding requests that your server sends when it looks up venue addresses. A key restricted to your website's domain cannot be used from the server, and a key restricted to the server's IP address cannot be used in browsers. Create a second key, restricted to your server's IP address and to the Geocoding API, and enter it under **Settings > ACE MC Optimizations > The Events Calendar Optimizations**. The plugin puts it into every Google Geocoding API request that the server sends, in place of the key that request carried. The first key stays in use for the maps.
+The Events Calendar uses the key under **Events > Settings > Integrations** both for the maps in visitors' browsers and for the geocoding requests that your server sends when it looks up venue addresses. A key restricted to your website's domain cannot be used from the server, and a key restricted to the server's IP address cannot be used in browsers. Create a second key, restricted to your server's IP address and to the Geocoding API, and enter it under **Settings > ACE MC Optimizations > The Events Calendar Optimizations**. The plugin puts it into every request to version 3 of the Geocoding API that the server sends, in place of the key that request carried. The first key stays in use for the maps.
 
 = Does the server-side geocoding key affect other plugins? =
 
-Yes. The key replaces the key of every Google Geocoding API request that the site sends from the server through WordPress, whichever plugin sends it. That includes the server-side geocoding of WP Store Locator, which has its own server key setting. Requests to other Google Maps APIs, and maps in the browser, are not changed.
+Yes, if they use version 3 of Google's Geocoding API, as Events Calendar Pro does. The key replaces the key in every such request that the site sends from the server through WordPress. WP Store Locator 3.0 and later uses version 4, so its requests are not changed. Enter a key for it under **Store Locator > Settings > API > Server key**; it can be the same key. Requests to other Google Maps APIs, and maps in the browser, are not changed.
 
 The key is not added to a request for a URL that WordPress does not trust, such as the source address of a pingback, which any visitor can send. Those requests go out without it, so that visitors cannot spend the key's quota. If a security plugin marks every request as untrusted (with the `http_request_reject_unsafe_urls` filter), no request gets the key.
 
