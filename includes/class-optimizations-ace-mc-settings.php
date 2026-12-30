@@ -279,7 +279,7 @@ final class Optimizations_Ace_Mc_Settings {
 			'woocommerce_hide_category_count' => __( 'Hide the product count next to category names when WooCommerce lists subcategories on classic shop and category pages.', 'optimizations-ace-mc' ),
 			'woocommerce_user_order_count_column' => __( 'Add a column to the WordPress users admin table showing the total number of WooCommerce orders for each user, across all order statuses.', 'optimizations-ace-mc' ),
 			'wpsl_show_store_categories' => __( 'Display store categories in the store locator info windows.', 'optimizations-ace-mc' ),
-			'wpsl_disable_rest_api' => __( 'Disable the REST API endpoint for the WP Store Locator post type for security.', 'optimizations-ace-mc' ),
+			'wpsl_disable_rest_api' => __( 'Disable the REST API endpoint for the WP Store Locator post type for security. The endpoint for the store categories stays on, because WP Store Locator\'s blocks need it in the editor.', 'optimizations-ace-mc' ),
 			'tec_geocoding_api_key' => __( 'A second Google Maps API key, used only for the geocoding requests that the server sends, such as when The Events Calendar looks up a venue address. Restrict it to this server\'s IP address and to the Geocoding API. The key under Events > Settings > Integrations stays in use for the maps in the browser. Leave empty to turn this off.', 'optimizations-ace-mc' ),
 			'admin_user_registration_date_column' => __( 'Add a registration date column to the WordPress users admin table.', 'optimizations-ace-mc' ),
 			default => '',

@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - The settings page says when WP Store Locator or The Events Calendar is not active, and what its settings do until it is. The introductions of the four sections, which repeated the names of the settings, are gone
-- The "Disable REST API" setting is now called "Disable Store Locator REST API". It has never changed the REST API of the rest of the site
+- The "Disable REST API" setting is now called "Disable Store Locator REST API". It has never changed the REST API of the rest of the site. Its description now says that the store categories stay in the REST API, because WP Store Locator's blocks need them in the editor
 
 ### Fixed
 
