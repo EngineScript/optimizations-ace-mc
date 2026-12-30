@@ -83,7 +83,7 @@ Yes, this plugin focuses on specific admin and functionality enhancements rather
 
 = Unreleased =
 * Changed: The settings page says when WP Store Locator or The Events Calendar is not active, in place of an introduction above each section
-* Changed: The "Disable REST API" setting is now called "Disable Store Locator REST API", because it changes only the store locator
+* Changed: The "Disable REST API" setting is now called "Disable Store Locator REST API", because it changes only the store locator. Its description says that the store categories stay in the REST API
 * Fixed: Saving an API key that is not valid no longer erases the key that was stored before. To remove the key, empty the field
 
 = 1.8.0 - 2026-12-27 =
