@@ -4,7 +4,7 @@ Tags: optimization, performance, wp-optimizer, speed, seo
 Requires at least: 7.0
 Tested up to: 7.2
 Requires PHP: 8.3
-Stable tag: 1.8.0
+Stable tag: 1.8.1
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -81,7 +81,7 @@ Yes, this plugin focuses on specific admin and functionality enhancements rather
 
 == Changelog ==
 
-= Unreleased =
+= 1.8.1 - 2026-12-29 =
 * Changed: The settings page says when WP Store Locator or The Events Calendar is not active, in place of an introduction above each section
 * Changed: The "Disable REST API" setting is now called "Disable Store Locator REST API", because it changes only the store locator. Its description says that the store categories stay in the REST API
 * Fixed: Saving an API key that is not valid no longer erases the key that was stored before. To remove the key, empty the field
