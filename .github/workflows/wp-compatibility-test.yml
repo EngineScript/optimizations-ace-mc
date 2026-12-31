@@ -2189,7 +2189,10 @@ jobs:
                   $this->assertStringContainsString('name="_wpnonce"', $html);
                   foreach (array_keys(self::ALL_OFF) as $key) {
                       $this->assertSame(1, substr_count($html, 'name="' . self::OPTION . '[' . $key . ']"'), $key);
-                      $this->assertSame(1, substr_count($html, '<label for="' . $key . '">'), $key);
+                      // The label of a checkbox is for screen readers only, so a click on the title toggles nothing.
+                      $label_class = self::GEOCODING_KEY === $key ? '' : ' class="screen-reader-text"';
+                      $this->assertSame(1, substr_count($html, '<label for="' . $key . '"'), $key);
+                      $this->assertSame(1, substr_count($html, '<label for="' . $key . '"' . $label_class . '>'), $key);
                   }
                   $this->assertMatchesRegularExpression('/<input type="text" id="' . self::GEOCODING_KEY . '"[^>]+value=""/', $html);
                   $this->assertSame(1, substr_count($html, "checked='checked'"));
