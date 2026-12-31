@@ -151,7 +151,7 @@ final class Optimizations_Ace_Mc_Admin_Page {
 			Optimizations_Ace_Mc_Settings::PAGE_SLUG
 		);
 
-		$this->add_field( 'tec_geocoding_api_key', esc_html__( 'Server-Side Geocoding API Key', 'optimizations-ace-mc' ), 'tec_section', [ $this, 'text_field_callback' ] );
+		$this->add_field( 'tec_geocoding_api_key', esc_html__( 'Server-Side Geocoding API Key', 'optimizations-ace-mc' ), 'tec_section', [ $this, 'text_field_callback' ], [ 'label_for' => 'tec_geocoding_api_key' ] );
 	}
 
 	/**
@@ -173,34 +173,48 @@ final class Optimizations_Ace_Mc_Admin_Page {
 	/**
 	 * Register a checkbox settings field.
 	 *
+	 * The field is registered without `label_for`, so WordPress prints its title as
+	 * plain text rather than as a label. A click on the title, or a drag across it
+	 * to select the text, then cannot toggle the setting; only the checkbox does.
+	 *
 	 * @since 1.0.9
+	 * @since 1.8.2 The title is no longer a label of the checkbox.
 	 * @param string $name Field name.
 	 * @param string $title Field title.
 	 * @param string $section Section ID.
 	 */
 	private function add_checkbox_field( string $name, string $title, string $section ): void {
-		$this->add_field( $name, $title, $section, [ $this, 'checkbox_field_callback' ] );
+		$this->add_field(
+			$name,
+			$title,
+			$section,
+			[ $this, 'checkbox_field_callback' ],
+			[
+				'option' => $name,
+				'title'  => $title,
+			]
+		);
 	}
 
 	/**
 	 * Register a settings field.
 	 *
 	 * @since 1.8.0
-	 * @param string   $name     Field name.
-	 * @param string   $title    Field title.
-	 * @param string   $section  Section ID.
-	 * @param callable $callback Callback that prints the field.
+	 * @since 1.8.2 Added the `$args` parameter.
+	 * @param string                $name     Field name.
+	 * @param string                $title    Field title.
+	 * @param string                $section  Section ID.
+	 * @param callable              $callback Callback that prints the field.
+	 * @param array<string, string> $args     Arguments of the callback.
 	 */
-	private function add_field( string $name, string $title, string $section, callable $callback ): void {
+	private function add_field( string $name, string $title, string $section, callable $callback, array $args ): void {
 		add_settings_field(
 			$name,
 			$title,
 			$callback,
 			Optimizations_Ace_Mc_Settings::PAGE_SLUG,
 			$section,
-			[
-				'label_for' => $name,
-			]
+			$args
 		);
 	}
 
@@ -231,15 +245,17 @@ final class Optimizations_Ace_Mc_Admin_Page {
 	/**
 	 * Checkbox field callback.
 	 *
-	 * Core labels the checkbox with the field title (via `label_for`), so the
-	 * description is linked with `aria-describedby` rather than a second label.
+	 * The label is for screen readers only: it names the checkbox by the title,
+	 * and nobody can click it by accident. The description is linked with
+	 * `aria-describedby`.
 	 *
 	 * @since 1.0.9
-	 * @param array{label_for?:string} $args Field arguments.
+	 * @since 1.8.2 Prints the label itself, for screen readers only.
+	 * @param array{option?:string, title?:string} $args Field arguments.
 	 * @psalm-api
 	 */
 	public function checkbox_field_callback( array $args ): void {
-		$name = $args['label_for'] ?? '';
+		$name = $args['option'] ?? '';
 		if ( '' === $name || ! $this->settings->is_checkbox( $name ) ) {
 			return;
 		}
@@ -248,20 +264,23 @@ final class Optimizations_Ace_Mc_Admin_Page {
 		$checked     = $this->settings->is_enabled( $name );
 
 		printf(
-			'<input type="checkbox" id="%1$s" name="%2$s[%1$s]" value="1" aria-describedby="%1$s-description" %3$s />
+			'<label for="%1$s" class="screen-reader-text">%5$s</label>
+			<input type="checkbox" id="%1$s" name="%2$s[%1$s]" value="1" aria-describedby="%1$s-description" %3$s />
 			<p class="description" id="%1$s-description">%4$s</p>',
 			esc_attr( $name ),
 			esc_attr( Optimizations_Ace_Mc_Settings::OPTION_NAME ),
 			checked( $checked, true, false ),
-			esc_html( $description )
+			esc_html( $description ),
+			esc_html( $args['title'] ?? '' )
 		);
 	}
 
 	/**
 	 * Text field callback.
 	 *
-	 * Labelled and described the same way as a checkbox. The field holds an
-	 * API key, so the browser is asked not to fill, check, or remember it.
+	 * Core labels the field with its title (via `label_for`): a click on the title
+	 * only puts the cursor in the field. The field holds an API key, so the browser
+	 * is asked not to fill, check, or remember it.
 	 *
 	 * @since 1.8.0
 	 * @param array{label_for?:string} $args Field arguments.

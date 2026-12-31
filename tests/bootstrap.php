@@ -597,7 +597,7 @@ function settings_fields( $group ): void {
 /**
  * Print the recorded sections and fields of a page, in the structure that
  * WordPress prints: a heading and the section callback, then one table row per
- * field with the title as the label of the field named by label_for. The
+ * field with the title, which is a label only when label_for names a field. The
  * titles are printed as given, without escaping, as in WordPress.
  *
  * @param string $page Page slug.
@@ -617,7 +617,8 @@ function do_settings_sections( $page ): void {
 				continue;
 			}
 
-			echo '<tr><th scope="row"><label for="' . esc_attr( $field['args']['label_for'] ?? '' ) . '">' . $field['title'] . '</label></th><td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			$title = isset( $field['args']['label_for'] ) ? '<label for="' . esc_attr( $field['args']['label_for'] ) . '">' . $field['title'] . '</label>' : $field['title'];
+			echo '<tr><th scope="row">' . $title . '</th><td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 			$field['callback']( $field['args'] );
 			echo '</td></tr>';
 		}
