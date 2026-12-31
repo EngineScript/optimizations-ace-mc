@@ -165,10 +165,22 @@ final class AdminPageTest extends Oam_Test_Case {
 		$this->assertSame( self::FIELDS, array_column( $fields, 'section', 'id' ) );
 		foreach ( $fields as $field ) {
 			$this->assertSame( 'optimizations-ace-mc', $field['page'] );
-			$callback = self::TEXT_FIELD === $field['id'] ? 'text_field_callback' : 'checkbox_field_callback';
-			$this->assertSame( array( $page, $callback ), $field['callback'], $field['id'] );
-			$this->assertSame( array( 'label_for' => $field['id'] ), $field['args'], 'WordPress turns label_for into the label of the field.' );
 			$this->assertNotSame( '', $field['title'] );
+			if ( self::TEXT_FIELD === $field['id'] ) {
+				$this->assertSame( array( $page, 'text_field_callback' ), $field['callback'] );
+				$this->assertSame( array( 'label_for' => $field['id'] ), $field['args'], 'WordPress turns label_for into the label of the field.' );
+				continue;
+			}
+
+			$this->assertSame( array( $page, 'checkbox_field_callback' ), $field['callback'], $field['id'] );
+			$this->assertSame(
+				array(
+					'option' => $field['id'],
+					'title'  => $field['title'],
+				),
+				$field['args'],
+				'Without label_for, WordPress prints the title as plain text, so a click on it cannot toggle the setting.'
+			);
 		}
 		$this->assertCount( 7, array_unique( array_column( $fields, 'title' ) ) );
 	}
@@ -186,11 +198,40 @@ final class AdminPageTest extends Oam_Test_Case {
 	}
 
 	/**
-	 * A checkbox carries the option name, its own ID, and a link to its description.
+	 * On the whole page, the only label of a checkbox is the hidden one, so nothing visible but the box toggles it.
+	 */
+	public function test_only_the_box_itself_toggles_a_setting(): void {
+		$page  = $this->registered_page();
+		$xpath = $this->dom( $this->output_of( static fn() => do_settings_sections( 'optimizations-ace-mc' ) ) );
+
+		foreach ( self::checkboxes() as $name ) {
+			$labels = $xpath->query( '//label[@for="' . $name . '"]' );
+			$this->assertSame( 1, $labels->length, $name );
+			$this->assertSame( 'screen-reader-text', $labels->item( 0 )->getAttribute( 'class' ), $name );
+			$title = trim( $xpath->query( '//tr[.//input[@id="' . $name . '"]]/th' )->item( 0 )->textContent );
+			$this->assertNotSame( '', $title, $name );
+			$this->assertSame( $title, trim( $labels->item( 0 )->textContent ), 'A screen reader names the box by its title.' );
+			$this->assertSame( 0, $xpath->query( '//label[.//input[@id="' . $name . '"]]' )->length, 'A label around the box would toggle it too.' );
+		}
+
+		$this->assertSame( 1, $xpath->query( '//th/label' )->length, 'Only the text field keeps its title as the label.' );
+		$this->assertSame( self::TEXT_FIELD, $xpath->query( '//th/label' )->item( 0 )->getAttribute( 'for' ) );
+		$this->assertInstanceOf( Optimizations_Ace_Mc_Admin_Page::class, $page );
+	}
+
+	/**
+	 * A checkbox carries the option name, its own ID, its title for screen readers, and a link to its description.
 	 */
 	public function test_checkbox_field_prints_one_described_checkbox(): void {
 		$page  = $this->registered_page();
-		$html  = $this->output_of( static fn() => $page->checkbox_field_callback( array( 'label_for' => 'wpsl_disable_rest_api' ) ) );
+		$html  = $this->output_of(
+			static fn() => $page->checkbox_field_callback(
+				array(
+					'option' => 'wpsl_disable_rest_api',
+					'title'  => 'The title',
+				)
+			)
+		);
 		$xpath = $this->dom( $html );
 
 		$inputs = $xpath->query( '//input' );
@@ -207,7 +248,12 @@ final class AdminPageTest extends Oam_Test_Case {
 		$description = $xpath->query( '//*[@id="' . $described_by . '"]' );
 		$this->assertSame( 1, $description->length );
 		$this->assertSame( ( new Optimizations_Ace_Mc_Settings() )->get_field_description( 'wpsl_disable_rest_api' ), trim( $description->item( 0 )->textContent ) );
-		$this->assertSame( 0, $xpath->query( '//label' )->length, 'The label comes from WordPress (label_for); a second one would double it.' );
+
+		$labels = $xpath->query( '//label' );
+		$this->assertSame( 1, $labels->length );
+		$this->assertSame( 'wpsl_disable_rest_api', $labels->item( 0 )->getAttribute( 'for' ) );
+		$this->assertSame( 'screen-reader-text', $labels->item( 0 )->getAttribute( 'class' ) );
+		$this->assertSame( 'The title', $labels->item( 0 )->textContent );
 	}
 
 	/**
@@ -217,7 +263,7 @@ final class AdminPageTest extends Oam_Test_Case {
 		$page = $this->registered_page( $this->settings_enabled( 'woocommerce_hide_category_count' ) );
 
 		foreach ( self::checkboxes() as $name ) {
-			$xpath = $this->dom( $this->output_of( static fn() => $page->checkbox_field_callback( array( 'label_for' => $name ) ) ) );
+			$xpath = $this->dom( $this->output_of( static fn() => $page->checkbox_field_callback( array( 'option' => $name ) ) ) );
 			$this->assertSame( 'woocommerce_hide_category_count' === $name, $xpath->query( '//input' )->item( 0 )->hasAttribute( 'checked' ), $name );
 		}
 	}
@@ -228,7 +274,7 @@ final class AdminPageTest extends Oam_Test_Case {
 	public function test_checkbox_field_prints_nothing_for_an_unknown_field(): void {
 		$page = $this->registered_page();
 
-		foreach ( array( array(), array( 'label_for' => '' ), array( 'label_for' => 'unknown_option' ), array( 'label_for' => 'wpsl_disable_rest_api"><script>' ), array( 'label_for' => self::TEXT_FIELD ) ) as $arguments ) {
+		foreach ( array( array(), array( 'option' => '' ), array( 'option' => 'unknown_option' ), array( 'option' => 'wpsl_disable_rest_api"><script>' ), array( 'option' => self::TEXT_FIELD ), array( 'label_for' => 'wpsl_disable_rest_api' ) ) as $arguments ) {
 			$this->assertSame( '', $this->output_of( static fn() => $page->checkbox_field_callback( $arguments ) ) );
 		}
 	}
@@ -291,13 +337,20 @@ final class AdminPageTest extends Oam_Test_Case {
 	}
 
 	/**
-	 * A description that holds markup is printed as text.
+	 * A title or description that holds markup is printed as text.
 	 */
 	public function test_checkbox_description_is_escaped(): void {
 		$this->use_translation_with_markup();
 		$page = $this->registered_page();
 
-		$html = $this->output_of( static fn() => $page->checkbox_field_callback( array( 'label_for' => 'wpsl_show_store_categories' ) ) );
+		$html = $this->output_of(
+			static fn() => $page->checkbox_field_callback(
+				array(
+					'option' => 'wpsl_show_store_categories',
+					'title'  => __( 'Show Store Categories', 'optimizations-ace-mc' ),
+				)
+			)
+		);
 
 		$this->assert_no_raw_markup( $html );
 	}

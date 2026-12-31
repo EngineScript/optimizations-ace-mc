@@ -81,6 +81,9 @@ Yes, this plugin focuses on specific admin and functionality enhancements rather
 
 == Changelog ==
 
+= Unreleased =
+* Fixed: On the settings page, only the checkbox now turns a setting on or off. A click on the setting's title no longer changes it
+
 = 1.8.1 - 2026-12-29 =
 * Changed: The settings page says when WP Store Locator or The Events Calendar is not active, in place of an introduction above each section
 * Changed: The "Disable REST API" setting is now called "Disable Store Locator REST API", because it changes only the store locator. Its description says that the store categories stay in the REST API

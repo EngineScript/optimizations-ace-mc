@@ -2163,13 +2163,14 @@ jobs:
               public function test_checkbox_markup_uses_one_label_and_description() {
                   $page = new Optimizations_Ace_Mc_Admin_Page(new Optimizations_Ace_Mc_Settings());
                   ob_start();
-                  $page->checkbox_field_callback(['label_for' => 'wpsl_disable_rest_api']);
+                  $page->checkbox_field_callback(['option' => 'wpsl_disable_rest_api', 'title' => 'The title']);
                   $html = ob_get_clean();
-                  $this->assertStringNotContainsString('<label', $html);
+                  $this->assertSame(1, substr_count($html, '<label'));
+                  $this->assertStringContainsString('<label for="wpsl_disable_rest_api" class="screen-reader-text">The title</label>', $html);
                   $this->assertStringContainsString('aria-describedby="wpsl_disable_rest_api-description"', $html);
                   $this->assertStringContainsString('id="wpsl_disable_rest_api-description"', $html);
                   ob_start();
-                  $page->checkbox_field_callback(['label_for' => 'unknown_setting']);
+                  $page->checkbox_field_callback(['option' => 'unknown_setting']);
                   $this->assertSame('', ob_get_clean());
               }
 
